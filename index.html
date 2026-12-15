@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Lethal Ape VR</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#05060a;color:#e8e2d0;font-family:Georgia,serif;overflow:hidden}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:16px}
+h1{font-size:clamp(36px,8vw,76px);margin:0;color:#c9302c;letter-spacing:.03em}
+p{max-width:540px;line-height:1.5;margin:0}
+button{font:inherit;font-size:22px;padding:14px 38px;background:#c9302c;color:#fff;border:0;border-radius:6px;cursor:pointer}
+button:disabled{background:#444;color:#999}
+</style></head><body>
+<div id="ui"><h1>Lethal Ape</h1>
+<p>Swing your arms to move: push off the floor, walls and crates with your hands, like Gorilla Tag. Find the 5 cursed bananas, then reach the exit. Something in here is awake, and it gets faster with every banana.</p>
+<button id="b" disabled>Checking VR...</button><p id="m"></p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);
+R.xr.enabled=true;R.xr.setReferenceSpaceType('local-floor');document.body.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x05060a);S.fog=new THREE.FogExp2(0x05060a,.1);
+const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,60);
+const rig=new THREE.Group();rig.add(cam);S.add(rig);
+S.add(new THREE.AmbientLight(0x303048,.9));
+const lamp=new THREE.PointLight(0xffe8c0,1.4,14);cam.add(lamp);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+const boxes=[];
+function box(x,y,z,w,h,d,c){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y+h/2,z);S.add(m);
+ boxes.push({a:{x:x-w/2,y:y,z:z-d/2},b:{x:x+w/2,y:y+h,z:z+d/2}})}
+// level: 28x28 arena
+box(0,-1,0,28,1,28,0x18191d);box(0,6,0,28,.4,28,0x101014);
+box(0,0,-14,28,6,.5,0x2a2a33);box(0,0,14,28,6,.5,0x2a2a33);box(-14,0,0,.5,6,28,0x2a2a33);box(14,0,0,.5,6,28,0x2a2a33);
+box(-5,0,-3,.5,4,10,0x4a3535);box(6,0,3,.5,4,10,0x35453a);
+box(0,0,-7,6,1.2,1.2,0x5a4630);box(-9,0,6,3,1.6,3,0x3a3a55);box(9,0,-8,3,2.2,3,0x553a3a);
+box(-9,0,-10,2,3,2,0x444444);box(2,0,8,1,3.2,1,0x4a4a4a);box(-2,1.4,2,3,.4,3,0x66503a);box(10,0,10,4,1,4,0x3a4a4a);
+const grid=new THREE.GridHelper(28,28,0x2c2c36,0x1e1e26);grid.position.y=.01;S.add(grid);
+// bananas + exit
+const bPos=[[-11,1,-12],[11,1,-12],[-11,1,11],[9,2.8,-8],[-2,2.5,2]],bans=[];
+bPos.forEach(p=>{const g=new THREE.Group();
+ g.add(new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.35,8),new THREE.MeshBasicMaterial({color:0xffd23f})));
+ g.add(new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.2})));
+ g.position.set(...p);g.rotation.z=.5;S.add(g);bans.push(g)});
+const exit=new THREE.Mesh(new THREE.BoxGeometry(2.4,3,.3),new THREE.MeshBasicMaterial({color:0xaa2222}));exit.position.set(0,1.5,-13.6);S.add(exit);
+// monster
+const mon=new THREE.Group(),fur=mat(0x0e0e0e),eye=new THREE.MeshBasicMaterial({color:0xff1010});
+function part(w,h,d,x,y,z,m){const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m||fur);p.position.set(x,y,z);mon.add(p);return p}
+part(.9,1,.6,0,1.2,0);part(.5,.45,.45,0,1.95,.1);part(.1,.08,.05,-.12,2,.34,eye);part(.1,.08,.05,.12,2,.34,eye);
+part(.3,.9,.3,-.25,.45,0);part(.3,.9,.3,.25,.45,0);
+const armL=part(.22,1.5,.22,-.65,.9,.1),armR=part(.22,1.5,.22,.65,.9,.1);S.add(mon);
+// hands
+const hands=[0,1].map(i=>{const g=R.xr.getControllerGrip(i);rig.add(g);
+ g.add(new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),mat(0x2a2a2a)));
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,1,8).rotateX(Math.PI/2).translate(0,0,.5),mat(0x1c1c1c));rig.add(arm);
+ return{g,arm,prev:null,w:new THREE.Vector3()}});
+// HUD (left wrist) + message panel
+function panel(w,h,pw,ph){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),t=new THREE.CanvasTexture(c);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshBasicMaterial({map:t,transparent:true,depthTest:false}));m.renderOrder=9;return{m,x,t}}
+const H=panel(256,128,.16,.08),M=panel(512,160,.8,.25);
+H.m.position.set(0,.07,.03);H.m.rotation.x=-Math.PI/2;
+M.m.position.set(0,-.1,-1);cam.add(M.m);
+hands.forEach(h=>h.g.addEventListener('connected',e=>{if(e.data.handedness==='left')h.g.add(H.m)}));
+function drawHud(){const x=H.x;x.clearRect(0,0,256,128);x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,256,128);x.textAlign='center';
+ x.fillStyle='#ffd23f';x.font='bold 38px Georgia';x.fillText('Bananas '+got+' / 5',128,58);
+ x.fillStyle='#ccc';x.font='22px Georgia';x.fillText(got>=5?'Reach the exit!':'Find them all',128,100);H.t.needsUpdate=true}
+let mTimer=0;
+function say(a,b,sec){const x=M.x;x.clearRect(0,0,512,160);x.fillStyle='rgba(0,0,0,.75)';x.fillRect(0,0,512,160);x.textAlign='center';
+ x.fillStyle='#e8e2d0';x.font='bold 42px Georgia';x.fillText(a,256,70);x.font='26px Georgia';x.fillText(b||'',256,116);
+ M.t.needsUpdate=true;M.m.visible=true;mTimer=sec||0}
+// audio
+let ac,beat=0;
+function tone(f,l,v){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.frequency.value=f;
+ g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+l);o.connect(g).connect(ac.destination);o.start();o.stop(n+l)}
+function audio(){ac=new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.value=40;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start()}
+// physics
+function hit(p,r,o){let f=false;for(const k of boxes){const x=Math.max(k.a.x,Math.min(p.x,k.b.x)),y=Math.max(k.a.y,Math.min(p.y,k.b.y)),z=Math.max(k.a.z,Math.min(p.z,k.b.z));
+ const dx=p.x-x,dy=p.y-y,dz=p.z-z,d=Math.hypot(dx,dy,dz);
+ if(d<r){f=true;if(o){if(d>1e-4){const s=(r-d)/d;o.x+=dx*s;o.y+=dy*s;o.z+=dz*s}else o.y+=r}}}return f}
+const vel=new THREE.Vector3(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+let state='off',stT=0,t=0,got=0,last=0;
+function reset(){rig.position.set(0,0,11);vel.set(0,0,0);got=0;t=0;bans.forEach(b=>b.visible=true);exit.material.color.set(0xaa2222);
+ mon.position.set(0,0,-9);hands.forEach(h=>h.prev=null);drawHud();state='play';stT=performance.now();say('Find 5 bananas','Then reach the glowing exit',6)}
+function over(a,b){state=a==='ESCAPED'?'win':'dead';stT=performance.now();say(a==='ESCAPED'?'You escaped':'The ape got you',b)}
+function trig(){const s=R.xr.getSession();if(!s)return false;for(const i of s.inputSources){const g=i.gamepad;if(g&&g.buttons[0]&&g.buttons[0].pressed)return true}return false}
+function tick(dt){
+ const yaw=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ').y;
+ hands.forEach((h,i)=>{v2.set(i?.2:-.2,-.3,0).applyAxisAngle(UP,yaw).add(cam.position);h.arm.position.copy(v2);
+  h.arm.scale.z=v2.distanceTo(h.g.position);h.arm.lookAt(v1.copy(h.g.position).add(rig.position))});
+ if(mTimer>0&&state==='play'){mTimer-=dt;if(mTimer<=0)M.m.visible=false}
+ if(state!=='play'){if(trig()&&performance.now()-stT>1200)reset();return}
+ t+=dt;
+ // arm-swing locomotion
+ const mv=v1.set(0,0,0);let c=0;
+ for(const h of hands){const lp=h.g.position;v2.copy(lp).add(rig.position);h.w.copy(v2);
+  if(hit(v2,.11)&&h.prev){mv.x+=lp.x-h.prev.x;mv.y+=lp.y-h.prev.y;mv.z+=lp.z-h.prev.z;c++}
+  if(!h.prev)h.prev=new THREE.Vector3();h.prev.copy(lp)}
+ if(c){mv.divideScalar(c).negate();rig.position.add(mv);vel.lerp(mv.divideScalar(dt),.5)}
+ else{vel.y-=9.8*dt;rig.position.addScaledVector(vel,dt)}
+ if(vel.length()>9)vel.setLength(9);
+ // head collision
+ v1.set(0,0,0);v2.copy(cam.position).add(rig.position);
+ if(hit(v2,.25,v1)){rig.position.add(v1);vel.multiplyScalar(.5)}
+ rig.position.x=Math.max(-13.4,Math.min(13.4,rig.position.x));rig.position.z=Math.max(-13.4,Math.min(13.4,rig.position.z));
+ if(rig.position.y<0){rig.position.y=0;vel.y=Math.max(0,vel.y)}
+ const hp=v2.copy(cam.position).add(rig.position);
+ // monster
+ const dx=hp.x-mon.position.x,dz=hp.z-mon.position.z,d=Math.hypot(dx,dz)||1;
+ if(t>10){const sp=2.4+got*.55;mon.position.x+=dx/d*sp*dt;mon.position.z+=dz/d*sp*dt;
+  v1.set(0,0,0);const q=new THREE.Vector3(mon.position.x,1,mon.position.z);hit(q,.55,v1);mon.position.x+=v1.x;mon.position.z+=v1.z;
+  armL.rotation.x=Math.sin(t*7)*.7;armR.rotation.x=-Math.sin(t*7)*.7}
+ mon.rotation.y=Math.atan2(dx,dz);
+ if(t>10&&Math.hypot(d,hp.y-1.2)<1.15){over('INFECTED','Squeeze a trigger to try again');return}
+ if(Math.abs(t-10)<dt)say('It is awake','Run.',3);
+ // horror: flicker + heartbeat
+ lamp.intensity=(d<7&&Math.random()<.25)||Math.random()<.01?.1:1.4;
+ beat-=dt;if(beat<=0&&t>10){tone(55,.15,.45);setTimeout(()=>tone(46,.15,.3),180);beat=Math.max(.35,d/9)}
+ // bananas + exit
+ bans.forEach((b,i)=>{if(!b.visible)return;b.rotation.y+=dt*2;
+  if(hands.some(h=>h.w.distanceTo(b.position)<.35)){b.visible=false;got++;tone(660,.3,.3);drawHud();
+   if(got===5){exit.material.color.set(0x22ff66);say('All bananas found','Reach the exit!',4)}}});
+ if(got===5&&hp.distanceTo(exit.position)<1.8)over('ESCAPED','Squeeze a trigger to play again');
+}
+R.setAnimationLoop(time=>{const dt=Math.min((time-last)/1000||.016,.05);last=time;if(R.xr.isPresenting)tick(dt);
+ if(R.xr.isPresenting&&state==='off'){state='wait';stT=performance.now();say('Lethal Ape','Squeeze a trigger to start')}
+ if(state==='wait'&&trig()&&performance.now()-stT>800)reset();
+ R.render(S,cam)});
+// enter VR
+const ui=document.getElementById('ui'),b=document.getElementById('b'),m=document.getElementById('m');
+if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{b.disabled=!ok;b.textContent=ok?'Enter VR':'VR not available';if(!ok)m.textContent='Open this page in the Meta Quest Browser.'});
+else{b.textContent='VR not available';m.textContent='Open this page in the Meta Quest Browser (HTTPS required).'}
+b.onclick=async()=>{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
+ R.xr.setSession(s);audio();ui.style.display='none';state='off';
+ s.addEventListener('end',()=>{ui.style.display='flex';state='off'})};
+</script></body></html>
