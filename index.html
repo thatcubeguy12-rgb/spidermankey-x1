@@ -22,7 +22,7 @@ const rig=new THREE.Group(),body=new THREE.Group();body.add(cam);rig.add(body);S
 // monkey body: eye height and arm reach come from the measured headset height
 const EYE=1.1;let cal=10,reach=1.4;
 const hemi=new THREE.HemisphereLight(0xeaf6ff,0x7a9a5a,.85),sun=new THREE.DirectionalLight(0xffdc9a,.9),cave=new THREE.PointLight(0xff8a3a,1,9),FC=new THREE.Color(0xd6ecff),FR=new THREE.Color(0x703838);
-sun.position.set(30,50,20);cave.position.set(24,2.2,-24);S.add(hemi,sun,cave);
+sun.position.set(30,50,20);cave.position.set(24,2.2,-24);cave.color.set(0x4a7ac8);cave.distance=11;cave.position.set(26.5,1.7,-27.2);const torch=new THREE.PointLight(0xff7a2a,.7,6),lamp=new THREE.PointLight(0xffe6b8,0,6.5),CF=new THREE.Color(0x05070b);torch.position.set(20.6,1.3,-20.8);S.add(hemi,sun,cave,torch,lamp);let cvS=0,drip=2;
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
 const mat=c=>new THREE.MeshLambertMaterial({color:c});
 const boxes=[],V=[],FL=[];let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -60,6 +60,18 @@ B(18,0,6,10,.04,8,0x4fb6ee,1);B(18,0,6,1.2,1.3,1.2,0xcfc4a8);for(let i=0;i<6;i++
 B(-8,0,4,10,3,.8,MS);B(8,0,4,10,3,.8,MS);B(-3.4,0,4,.9,3.4,.9,ST);B(3.4,0,4,.9,3.4,.9,ST);B(0,2.6,4,7.2,.8,.8,ST);
 [[-5,1.8,2.2],[5.5,1.5,3],[-12,-3,1.8],[-15,-3,2.6]].forEach(p=>B(p[0],0,p[1],1,p[2],1,0xcdbf9f));
 B(24,3,-24,12,1.5,12,RK);B(18.5,0,-24,1,3,12,RK);B(20.5,0,-18.5,4,3,1,RK);B(27.5,0,-18.5,5,3,1,RK);B(25,0,-27,1.2,.8,1.2,0x4a4650);
+// ---- organic cave lining, pillars, debris (collision + visual) ----
+{const rc=()=>[0x2a2a30,0x34323a,0x25272c,0x3a3640][rnd()*4|0];
+ for(let z=-29.6;z<-19.6;z+=1.15){B(19.3+rnd()*.7,0,z,.9+rnd()*1.3,1.2+rnd()*2.3,1.3+rnd()*.8,rc());B(29.3-rnd()*.7,0,z,.9+rnd()*1.3,1.2+rnd()*2.3,1.3+rnd()*.8,rc())}
+ for(let x=19.8;x<29.6;x+=1.15)B(x,0,-29.4+rnd()*.7,1.3+rnd()*.8,1.2+rnd()*2.3,.9+rnd()*1.3,rc());
+ for(let x=19.8;x<22.4;x+=1.1)B(x,0,-19.6-rnd()*.5,1.2+rnd()*.6,1+rnd()*2,.9+rnd()*.7,rc());
+ for(let x=25.2;x<29.6;x+=1.1)B(x,0,-19.6-rnd()*.5,1.2+rnd()*.6,1+rnd()*2,.9+rnd()*.7,rc());
+ [[23.3,-27.2,1.5],[26.3,-23,1.4],[22,-22.6,1.2]].forEach(a=>{B(a[0],0,a[1],a[2],1.6,a[2],0x302e36);B(a[0]+.1,1.6,a[1]-.05,a[2]*.7,1.4,a[2]*.7,0x2a2830)});
+ for(let i=0;i<46;i++){const x=19.8+rnd()*9.4,z=-29+rnd()*9,k=.12+rnd()*.3;if(x>22.3&&x<25.2&&z>-21.5)continue;B(x,0,z,k,k*.6,k*1.2,rc(),1)}
+ // outside the mouth: boulders + roots framing the entrance
+ [[21.6,-17.6,1.8,2.6],[26,-17.8,2,2.2],[20,-16.2,1.4,1.5],[28,-16.4,1.6,1.8]].forEach(a=>B(a[0],0,a[1],a[2],a[3],a[2]*.8,0x3a3834));
+ for(let i=0;i<7;i++)B(22.3+i*.4+rnd()*.2,2.9-rnd()*1.1,-19.2,.06,1.2+rnd()*1.1,.06,0x2c1e12,1)}
+
 B(25,0,26,8,3,8,0x8f8a7c);B(26,0,26,5,5.5,5,0x9a9484);B(26.5,0,26.5,2.6,8,2.6,0xa8a292);B(20,0,-4,2.4,1.6,2.2,0xb7b09a);B(-27,0,-6,2,1.4,2,0xb7b09a);
 [[-5,16,6],[6,14,5],[22,-8,6]].forEach(p=>{B(p[0],0,p[1],p[2],.8,p[2],0x6dbb55);B(p[0],0,p[1],p[2]*.55,1.6,p[2]*.55,0x62ad4c)});
 B(-3.2,0,-28.9,1.4,6.2,1.4,ST);B(3.2,0,-28.9,1.4,6.2,1.4,ST);B(0,6.2,-28.9,8.4,1.1,1.4,0xe8594a);
@@ -95,6 +107,12 @@ inst(tris(5,(p,i)=>{const a=i*1.26,x=Math.cos(a)*.09,z=Math.sin(a)*.09;p.push(x-
 const rg=new THREE.IcosahedronGeometry(1,1),rp=rg.attributes.position;for(let i=0;i<rp.count;i++){const x=rp.getX(i),y=rp.getY(i),z=rp.getZ(i),k=1+.3*Math.sin(x*13+y*71+z*37);rp.setXYZ(i,x*k,y*k,z*k)}rg.computeVertexNormals();
 const rk=[];for(let i=0;i<260;i++){const big=i<140;let x,z;if(big){const e=rnd()*58-29,f=i%2?29.8:-29.8;[x,z]=i%4<2?[e,f]:[f,e]}else[x,z]=spot();const k=big?.45+rnd()*.9:.08+rnd()*.14;rk.push([x,k*.25,z,k,k*.7,k,[0x8d8a7e,0x77786a,0x9a9484][i%3],rnd()*6])}
 inst(rg,new THREE.MeshLambertMaterial({flatShading:true}),rk);
+{const sg=[],sm=[],cn=(g,m,l)=>inst(g,m,l),mt=new THREE.MeshLambertMaterial({flatShading:true});
+ for(let i=0;i<70;i++){const x=19.8+rnd()*9.6,z=-29.3+rnd()*9.6;if(x>22.4&&x<25.1&&z>-20.8)continue;const l=.3+rnd()*1.5,w=.1+rnd()*.22;
+  sg.push([x,3,z,w,l,w,[0x4a4852,0x3a3842,0x57545e][i%3],rnd()*6,Math.PI]);
+  if(i%2){const x2=19.8+rnd()*9.6,z2=-29.3+rnd()*9.6;if(!(x2>22.4&&x2<25.1&&z2>-21))sm.push([x2,0,z2,w*1.2,l*.7,w*1.2,[0x4a4852,0x3a3842,0x57545e][i%3],rnd()*6,0])}}
+ cn(new THREE.ConeGeometry(1,1,6).translate(0,.5,0),mt,sg);cn(new THREE.ConeGeometry(1,1,6).translate(0,.5,0),mt,sm)}
+
 const shM=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),shG=new THREE.CircleGeometry(1,14).rotateX(-Math.PI/2),
  shs=[.4,.14,.14].map(r=>{const m=new THREE.Mesh(shG,shM);m.scale.setScalar(r);S.add(m);return m});
 inst(shG,shM,sh);
@@ -244,7 +262,7 @@ function over(k){stT=performance.now();state=k==='caught'?'dead':k==='escaped'?'
 function trig(){const s=R.xr.getSession();if(!s)return false;for(const i of s.inputSources){const g=i.gamepad;if(g&&g.buttons[0]&&g.buttons[0].pressed)return true}return false}
 
 // ===== MONSTER AI (host simulates; vision + states). 0 PATROL 1 SUSPICIOUS 2 INVESTIGATE 3 CHASE 4 SEARCH =====
-const SIGHT=16,FOV=.95,PW=[[21,-21],[27.5,-21.5],[28,-27.5],[21,-28],[24.5,-24.5],[20.8,-24.5],[27,-25]],N1=[23.75,-21],N2=[23.75,-16.8],LC=[],mLast=new THREE.Vector3(),mSrch=[0];
+const SIGHT=16,FOV=.95,PW=[[23.8,-23.4],[26.4,-21.9],[27,-25.8],[21.8,-25.4],[25,-24.6]],N1=[23.75,-21],N2=[23.75,-16.8],LC=[],mLast=new THREE.Vector3(),mSrch=[0];
 let mAI=0,mAIp=0,mAw=0,mTim=0,mVT=0,mChk=0,mVis=0,mYaw=Math.PI,mYT=Math.PI,mWx=24,mWz=-25,mWait=2,mN=1,mSnd=8,mWp=0,mSp=0,mPx=0,mPz=0,mSg=0;
 function inCave(x,z){return x>19.2&&x<29.8&&z<-19.2&&z>-29.8}
 function los(ax,ay,az,bx,by,bz){const x0=Math.min(ax,bx)-.1,x1=Math.max(ax,bx)+.1,z0=Math.min(az,bz)-.1,z1=Math.max(az,bz)+.1,y0=Math.min(ay,by),y1=Math.max(ay,by);LC.length=0;
@@ -342,7 +360,7 @@ function tick(dt){
  HP.copy(cam.position).add(body.position).add(rig.position);
  [[shs[0],HP],[shs[1],hands[0].w],[shs[2],hands[1].w]].forEach(a=>{const g=groundAt(a[1].x,a[1].z,a[1].y,.05,.05);a[0].visible=g>-1e8;if(g>-1e8)a[0].position.set(a[1].x,g+.02,a[1].z)});
  for(const k in remotes)updRemote(remotes[k],dt);
- cave.intensity=Math.random()<.08?.2:.9+Math.random()*.5;cloud.rotation.y+=dt*.003;WT.value=now/1000;
+ torch.intensity=Math.random()<.1?.12:.55+Math.random()*.4;cave.intensity=.55+Math.sin(now/1700)*.15;cloud.rotation.y+=dt*.003;WT.value=now/1000;
  bird-=dt;if(bird<=0){bird=2+Math.random()*6;const f=1800+Math.random()*1500;tone(f,.08,.05);setTimeout(()=>tone(f*1.25,.1,.05),110);if(Math.random()<.15)tone(110,.9,.06)}
  if(state==='lobby'||state==='play')keyTouch(now);
  // monster (host simulates, others follow)
@@ -353,7 +371,7 @@ function tick(dt){
  if(phase==='play'){if(!isHost){let q=mYT-mYaw;q=Math.atan2(Math.sin(q),Math.cos(q));mYaw+=q*Math.min(1,dt*8)}mon.rotation.y=mYaw;mAnim(dt,now,d);monFx(d,dt)}
  if(state==='play'){
   if(Math.hypot(d,HP.y-mon.position.y-1.3)<1.3)over('caught');
-  const nr=(mAI===3&&d<14)||d<5;hemi.intensity+=((nr?.4:.85)-hemi.intensity)*dt*2;S.fog.color.lerp(nr?FR:FC,dt*2);S.fog.far+=((nr?60:130)-S.fog.far)*dt*2;
+  const nr=(mAI===3&&d<14)||d<5;cvS+=(((HP.x>17.8&&HP.x<31&&HP.z<-17.2&&HP.z>-31&&HP.y<3.4)?1:0)-cvS)*Math.min(1,dt*2);const ci=cvS>.5;hemi.intensity+=(((nr?.4:.85)*(1-cvS)+.06*cvS)-hemi.intensity)*dt*2;sun.intensity=.9*(1-cvS);lamp.intensity=.5*cvS;lamp.position.copy(HP);S.fog.color.lerp(ci?CF:nr?FR:FC,dt*2);S.fog.far+=((ci?32:nr?60:130)-S.fog.far)*dt*2;S.fog.near+=((ci?2:35)-S.fog.near)*dt*2;drip-=dt;if(drip<=0&&cvS>.3){drip=1.2+Math.random()*3.5;const f=1500+Math.random()*900;tone(f,.05,.05*cvS);setTimeout(()=>tone(f*.8,.06,.025*cvS),170)}
   beat-=dt;if(beat<=0&&(mAI===3||d<8)){tone(55,.15,.45);setTimeout(()=>tone(46,.15,.3),180);beat=Math.max(.35,d/9)}
   bans.forEach((b,i)=>{if(!b.visible)return;b.rotation.y+=dt*2;b.position.y=b.userData.y+Math.sin(now/400+i)*.08;
    if(hands.some(h=>h.w.distanceTo(b.position)<.45)){maskB|=1<<i;mask2got();tone(660,.15,.3);setTimeout(()=>tone(990,.25,.3),100);if(!isHost)send({t:'b',i});
