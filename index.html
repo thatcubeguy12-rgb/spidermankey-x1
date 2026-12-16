@@ -154,13 +154,13 @@ const K=panel(800,320,1,.4),D=panel(512,256,1,.5);
 K.m.position.set(0,.93,LZ+.1);K.m.rotation.x=-1;D.m.position.set(0,1.45,LZ-.15);S.updateMatrixWorld(true);
 const keys=[];['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM<'].forEach((r,i)=>[...r].forEach((c,j)=>keys.push({x:20+j*58+i*14,y:20+i*58,w:52,h:52,l:c,cd:0})));
 keys.push({x:90,y:252,w:300,h:52,l:'SPACE',cd:0},{x:400,y:252,w:190,h:52,l:'ENTER',cd:0});
-['ROOM','NAME','START'].forEach((l,i)=>keys.push({x:630,y:20+i*80,w:150,h:66,l,cd:0}));
+['ROOM','NAME'].forEach((l,i)=>keys.push({x:630,y:20+i*80,w:150,h:66,l,cd:0}));
 function drawKb(){const x=K.x;x.fillStyle='#111';x.fillRect(0,0,800,320);x.textAlign='center';x.font='bold 26px Georgia';
  keys.forEach(k=>{const on=(k.l==='ROOM'&&mode==='room')||(k.l==='NAME'&&mode==='name');x.fillStyle=k.l==='START'?'#2a7a3a':on?'#c9302c':k.l.length>1?'#4a3a5a':'#2c2c34';
   x.fillRect(k.x,k.y,k.w,k.h);x.fillStyle='#fff';x.fillText(k.l,k.x+k.w/2,k.y+k.h/2+9)});K.t.needsUpdate=true}
 function drawMon(){const x=D.x;x.fillStyle='#04120a';x.fillRect(0,0,512,256);x.textAlign='left';x.fillStyle='#35ff7a';x.font='bold 30px monospace';x.fillText('SPIDERMAKEY OS',16,36);
  x.font='22px monospace';x.fillText('Name: '+myName,16,74);x.fillText('Room: '+(roomCode||'none'),16,102);x.fillText('Players: '+(1+Object.keys(remotes).length),16,130);
- x.fillText((mode==='name'?'Type name: ':'Type room code: ')+buf+'_',16,170);x.fillStyle='#ffd23f';x.fillText(netMsg,16,206);x.fillText('Press START to begin',16,236);D.t.needsUpdate=true}
+ x.fillText((mode==='name'?'Type name: ':'Type room code: ')+buf+'_',16,170);x.fillStyle='#ffd23f';x.fillText(netMsg,16,206);x.fillText('Find the cave',16,236);D.t.needsUpdate=true}
 function press(k){const l=k.l;
  if(l==='ROOM'){mode='room';buf=roomCode}else if(l==='NAME'){mode='name';buf=myName}
  else if(l==='START'){if(state==='lobby'&&phase!=='play'){if(isHost)hostStart();else send({t:'go'})}}
@@ -181,14 +181,14 @@ function mkRemote(id,n){const col=[0x8a5a2b,0x6e4a2a,0xa87a4a,0x5a3d2b,0x9a6a3a]
  g=new THREE.Group(),h=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),m),tg=tag(n),R=new THREE.Group(),a=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),m),b=a.clone(),
  sp=(r,x,y,z,mm)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),mm);q.position.set(x,y,z);g.add(q)};
  sp(.11,0,-.04,.11,tan);sp(.04,-.06,.04,.15,blk);sp(.04,.06,.04,.15,blk);sp(.07,-.18,0,0,m);sp(.07,.18,0,0,m);g.add(h,tg);
- const body=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),m);body.scale.set(1,1.5,.8);R.add(body);
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),m);body.scale.set(1,2.1,.8);R.add(body);
  const tail=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.5,6).translate(0,-.25,0),m);tail.rotation.order='YXZ';R.add(tail);
  const arm=()=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(.04,.055,1,8).rotateX(Math.PI/2).translate(0,0,.5),m);R.add(q);return q};
  S.add(g,a,b,R);return remotes[id]={g,h,a,b,t:tg,n,alive:1,col,R,body,tail,al:arm(),ar:arm(),T:null,yaw:0}}
 function updRemote(r,dt){const T=r.T;if(!T)return;const k=1-Math.exp(-dt*16),p=r.g.position,A=r.a.position,Bp=r.b.position;
  p.x+=(T[0]-p.x)*k;p.y+=(T[1]-p.y)*k;p.z+=(T[2]-p.z)*k;A.x+=(T[3]-A.x)*k;A.y+=(T[4]-A.y)*k;A.z+=(T[5]-A.z)*k;Bp.x+=(T[6]-Bp.x)*k;Bp.y+=(T[7]-Bp.y)*k;Bp.z+=(T[8]-Bp.z)*k;
  const mx=(A.x+Bp.x)/2-p.x,mz=(A.z+Bp.z)/2-p.z;if(Math.hypot(mx,mz)>.15){let d=Math.atan2(mx,mz)-r.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));r.yaw+=d*Math.min(1,dt*8)}
- r.g.rotation.y=r.yaw;r.body.position.set(p.x,p.y-.42,p.z);r.body.rotation.y=r.yaw;r.tail.position.set(p.x-Math.sin(r.yaw)*.15,p.y-.6,p.z-Math.cos(r.yaw)*.15);r.tail.rotation.set(.7,r.yaw,0);
+ r.g.rotation.y=r.yaw;r.body.position.set(p.x,p.y-.66,p.z);r.body.rotation.y=r.yaw;r.tail.position.set(p.x-Math.sin(r.yaw)*.15,p.y-.95,p.z-Math.cos(r.yaw)*.15);r.tail.rotation.set(.7,r.yaw,0);
  [[r.al,A,-.2],[r.ar,Bp,.2]].forEach(q=>{q[0].position.set(p.x+Math.cos(r.yaw)*q[2],p.y-.28,p.z-Math.sin(r.yaw)*q[2]);q[0].scale.z=q[0].position.distanceTo(q[1])||.01;q[0].lookAt(q[1])})}
 function drop(id){const r=remotes[id];if(r){S.remove(r.g,r.a,r.b,r.R);delete remotes[id]}delete conns[id];drawMon()}
 function onData(from,d){
@@ -197,21 +197,21 @@ function onData(from,d){
   const q=d.q;if(!r.T){r.g.position.set(q[0],q[1],q[2]);r.a.position.set(q[3],q[4],q[5]);r.b.position.set(q[6],q[7],q[8])}r.T=q;
   r.alive=d.a;r.h.material.color.set(d.a?r.col:0xaa1111);
   if(isHost)for(const k in conns)if(k!==from&&conns[k].open)conns[k].send(d)}
- else if(d.t==='s'&&!isHost){monT.set(d.m[0],d.m[2]||0,d.m[1]);t=d.tt;phase=d.ph;
+ else if(d.t==='s'&&!isHost){monT.set(d.m[0],d.m[2]||0,d.m[1]);t=d.tt;phase=d.ph;mAI=d.a||0;mYT=d.y||0;
   if(d.b!==maskB){maskB=d.b;mask2got()}
   if(phase==='play'&&state==='lobby')startRound();
   if(phase==='end'&&(state==='play'||state==='dead'))over(d.w?'escaped':'lost')}
  else if(isHost){if(d.t==='b'){maskB|=1<<d.i;mask2got()}else if(d.t==='go'&&phase!=='play')hostStart();else if(d.t==='w'&&phase==='play'){phase='end';win=1}}}
 function net(code){
  if(typeof Peer==='undefined'){status('Multiplayer failed to load');return}
- if(peer)peer.destroy();for(const k in remotes)drop(k);conns={};isHost=true;phase='lobby';roomCode=code;status('Joining '+code+'...');
+ if(peer)peer.destroy();for(const k in remotes)drop(k);conns={};isHost=true;roomCode=code;status('Joining '+code+'...');
  const id='smk-'+code.toLowerCase(),p=peer=new Peer(id);
  p.on('open',()=>{if(peer===p){isHost=true;status('Room '+code+' (you host)')}});
  p.on('connection',c=>{c.on('open',()=>{conns[c.peer]=c;drawMon()});c.on('data',d=>onData(c.peer,d));c.on('close',()=>drop(c.peer))});
  p.on('error',e=>{if(peer!==p)return;
   if(e.type==='unavailable-id'){const q=peer=new Peer();q.on('error',e2=>status('Room error: '+e2.type));
    q.on('open',()=>{isHost=false;const c=q.connect(id);c.on('open',()=>{conns[id]=c;status('Joined room '+code)});c.on('data',d=>onData(id,d));
-    c.on('close',()=>{drop(id);isHost=true;phase='lobby';status('Host left the room')})})}
+    c.on('close',()=>{drop(id);isHost=true;status('Host left the room')})})}
   else status('Net error: '+e.type)})}
 const G=9.8,PO=new THREE.Vector3(),NR=new THREE.Vector3();let landV=0,monS=0,monD=1,bird=3,lw=0;
 function probe(p,r,mt){PO.set(0,0,0);NR.set(0,1,0);let deep=0,f=false;
@@ -236,13 +236,89 @@ const vm=new THREE.Vector3();
 // game
 const vel=new THREE.Vector3(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),HP=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
 function mask2got(){got=0;bans.forEach((b,i)=>{const o=maskB>>i&1;b.visible=!o;got+=o});exit.material.color.set(got>=NB?0x22ff66:0xaa2222);drawHud()}
-function startRound(){spawn((Math.random()-.5)*6,12);mask2got();
- mon.position.set(0,0,-22);monT.copy(mon.position);state='play';stT=performance.now();say('Find all '+NB+' bananas','Then reach the glowing exit',6)}
+function startRound(){spawn(0,LZ+.9);mask2got();resetMon();state='play';stT=performance.now();say('Find all '+NB+' bananas','Walk out and find the cave',6)}
 function hostStart(){phase='play';win=0;maskB=0;t=0;startRound()}
-function toLobby(){state='lobby';if(isHost&&phase==='end')phase='lobby';spawn(0,LZ+.9);say('Lobby','Use the computer, then press START',5)}
+function toLobby(){if(isHost)hostStart();else{state='lobby';spawn(0,LZ+.9);say('Next round','Waiting for the host...',4)}}
 function over(k){stT=performance.now();state=k==='caught'?'dead':k==='escaped'?'win':'lose';
  say(k==='caught'?'CAUGHT!':k==='escaped'?'You escaped!':'Nobody escaped','Squeeze a trigger to return to the lobby')}
 function trig(){const s=R.xr.getSession();if(!s)return false;for(const i of s.inputSources){const g=i.gamepad;if(g&&g.buttons[0]&&g.buttons[0].pressed)return true}return false}
+
+// ===== MONSTER AI (host simulates; vision + states). 0 PATROL 1 SUSPICIOUS 2 INVESTIGATE 3 CHASE 4 SEARCH =====
+const SIGHT=16,FOV=.95,PW=[[21,-21],[27.5,-21.5],[28,-27.5],[21,-28],[24.5,-24.5],[20.8,-24.5],[27,-25]],N1=[23.75,-21],N2=[23.75,-16.8],LC=[],mLast=new THREE.Vector3(),mSrch=[0];
+let mAI=0,mAIp=0,mAw=0,mTim=0,mVT=0,mChk=0,mVis=0,mYaw=Math.PI,mYT=Math.PI,mWx=24,mWz=-25,mWait=2,mN=1,mSnd=8,mWp=0,mSp=0,mPx=0,mPz=0,mSg=0;
+function inCave(x,z){return x>19.2&&x<29.8&&z<-19.2&&z>-29.8}
+function los(ax,ay,az,bx,by,bz){const x0=Math.min(ax,bx)-.1,x1=Math.max(ax,bx)+.1,z0=Math.min(az,bz)-.1,z1=Math.max(az,bz)+.1,y0=Math.min(ay,by),y1=Math.max(ay,by);LC.length=0;
+ for(const k of boxes)if(k.b.x>=x0&&k.a.x<=x1&&k.b.z>=z0&&k.a.z<=z1&&k.b.y>=y0&&k.a.y<=y1)LC.push(k);
+ if(!LC.length)return true;const n=Math.max(2,Math.ceil(Math.hypot(bx-ax,by-ay,bz-az)/.35));
+ for(let i=1;i<n;i++){const f=i/n,x=ax+(bx-ax)*f,y=ay+(by-ay)*f,z=az+(bz-az)*f;for(const k of LC)if(x>=k.a.x&&x<=k.b.x&&y>=k.a.y&&y<=k.b.y&&z>=k.a.z&&z<=k.b.z)return false}
+ return true}
+// returns 0 (not visible) or closeness 0..1: needs range + field of view + clear line of sight (near-range "feel" ignores FOV but still needs LOS)
+function seen(p,wide){const mp=mon.position,dx=p.x-mp.x,dz=p.z-mp.z,d=Math.hypot(dx,dz),R=wide?SIGHT*1.25:SIGHT;
+ if(d>R||Math.abs(p.y-mp.y)>7)return 0;let a=Math.atan2(dx,dz)-mYaw;a=Math.atan2(Math.sin(a),Math.cos(a));
+ if(Math.abs(a)>(wide?1.6:FOV)&&d>1.8)return 0;
+ return los(mp.x,mp.y+2.2,mp.z,p.x,p.y,p.z)?Math.max(.05,1-d/R):0}
+function turnTo(x,z,rate,dt){let a=Math.atan2(x-mon.position.x,z-mon.position.z)-mYaw;a=Math.atan2(Math.sin(a),Math.cos(a));mYaw+=Math.max(-rate*dt,Math.min(rate*dt,a));return Math.abs(a)}
+function clearPt(x,z){for(const k of boxes)if(k.b.y>.5&&k.a.y<2.2&&x>k.a.x-.7&&x<k.b.x+.7&&z>k.a.z-.7&&z<k.b.z+.7)return false;return true}
+function pickWp(){let b=PW[0],n=0;do{b=PW[Math.random()*PW.length|0]}while(Math.hypot(b[0]-mWx,b[1]-mWz)<3.5&&++n<8);mWx=b[0];mWz=b[1]}
+function resetMon(){mon.position.set(24,0,-25);monT.copy(mon.position);mAI=0;mAIp=0;mAw=0;mTim=0;mVT=0;mChk=0;mVis=0;mYaw=mYT=Math.PI;mWait=2;mWx=24;mWz=-25;mSp=0;mPx=24;mPz=-25}
+// walk toward (tx,tz): routes through the cave mouth, steers around solids, never passes through walls. returns remaining distance to target
+function step(tx,tz,sp,dt){const mp=mon.position;let gx=tx,gz=tz;const a=inCave(mp.x,mp.z),b=inCave(tx,tz);
+ if(a&&!b){if(mp.z<-20.2&&Math.abs(mp.x-N1[0])>1){gx=N1[0];gz=N1[1]}else{gx=N2[0];gz=N2[1]}}
+ else if(!a&&b){if(Math.abs(mp.x-N2[0])<1&&mp.z>-19.4){gx=N1[0];gz=N1[1]}else{gx=N2[0];gz=N2[1]}}
+ const dx=gx-mp.x,dz=gz-mp.z,l=Math.hypot(dx,dz)||1,turn=turnTo(gx,gz,mAI===3?5:2.4,dt),f=Math.max(0,1-turn*1.3),ox=mp.x,oz=mp.z;let ux=dx/l,uz=dz/l;
+ if(monS>.35){const x=ux-uz*monD*1.5,z=uz+ux*monD*1.5,m=Math.hypot(x,z)||1;ux=x/m;uz=z/m}
+ mp.x+=ux*sp*f*dt;mp.z+=uz*sp*f*dt;
+ if(probe(vm.set(mp.x,mp.y+1.2,mp.z),.55,mp.y+1.1)){mp.x+=PO.x;mp.z+=PO.z}
+ if(Math.hypot(mp.x-ox,mp.z-oz)<sp*dt*.3&&l>.5){monS+=dt;if(monS>1.2){monD=-monD;monS=.36}}else monS=Math.max(0,monS-dt*2);
+ const g=groundAt(mp.x,mp.z,mp.y,.35,1.1);mp.y+=((g>-1e8?g:0)-mp.y)*Math.min(1,dt*8);
+ return Math.hypot(tx-mp.x,tz-mp.z)}
+function monAI(dt){
+ mChk-=dt;
+ if(mChk<=0){mChk=.1;const ps=[];if(state==='play')ps.push(HP);for(const k in remotes)if(remotes[k].alive)ps.push(remotes[k].g.position);
+  mN=ps.length;let bc=0,bp=null;ps.forEach(p=>{const c=seen(p,mAI===3);if(c>bc){bc=c;bp=p}});
+  mVis=bc;if(bp){mLast.copy(bp);mVT=0}else mVT+=.1;
+  // short detection delay: awareness builds only while the player is actually visible
+  mAw=bc>0?Math.min(1.25,mAw+.1*(1.1+bc*3.2)):Math.max(0,mAw-.1*(mAI===3?.15:(mAI===1||mAI===4)?.12:.45))}
+ if(!mN){phase='end';win=0;return}
+ switch(mAI){
+ case 0:if(mAw>.3){mAI=1;mTim=0;break}
+  if(mWait>0){mWait-=dt;mYaw+=Math.sin(t*.9+mWx)*.5*dt;if(mWait<=0)pickWp()}
+  else if(step(mWx,mWz,1.1,dt)<.8)mWait=2+Math.random()*5;break;
+ case 1:mTim+=dt;turnTo(mLast.x,mLast.z,1.4,dt);
+  if(mAw>=1){mAI=3;mTim=0;break}
+  if(mVis===0&&mVT>.8){if(mAw>.1){mAI=2;mWx=mLast.x;mWz=mLast.z;mWait=0}else{mAI=0;mWait=1.5;pickWp()}}break;
+ case 2:if(mAw>=1){mAI=3;mTim=0;break}
+  if(mAw>.4&&mVis>0){mAI=1;mTim=0;break}
+  if(mWait>0){mWait-=dt;mYaw+=Math.sin(t*1.7)*1.1*dt;if(mWait<=0){mAI=0;mWait=1;pickWp()}}
+  else if(step(mWx,mWz,1.6,dt)<.9)mWait=3.2;break;
+ case 3:if(mVis>0){mWx=mLast.x;mWz=mLast.z}
+  else if(mVT>1.1){mAI=4;mSrch[0]=3;mWait=0;break}
+  step(mWx,mWz,2.6+got*.45,dt);break;
+ case 4:if(mAw>=1&&mVis>0){mAI=3;break}
+  if(mWait>0){mWait-=dt;mYaw+=Math.sin(t*2.2)*1.4*dt;
+   if(mWait<=0){if(--mSrch[0]<=0){mAI=0;mWait=1;pickWp()}else{for(let i=0;i<8;i++){const a=Math.random()*6.28,r=3+Math.random()*3,x=mLast.x+Math.cos(a)*r,z=mLast.z+Math.sin(a)*r;if(Math.abs(x)<28&&Math.abs(z)<28&&clearPt(x,z)){mWx=x;mWz=z;break}}}}}
+  else if(step(mWx,mWz,2.1,dt)<.9)mWait=2+Math.random()*1.5;break}
+}
+// procedural animation from real speed + AI state (runs on every machine)
+function mAnim(dt,now,d){const run=mAI===3,dx=mon.position.x-mPx,dz=mon.position.z-mPz;mPx=mon.position.x;mPz=mon.position.z;
+ mSp+=(Math.hypot(dx,dz)/Math.max(dt,.001)-mSp)*Math.min(1,dt*6);
+ const mv=Math.min(1,mSp/(run?3:1.4)),idle=1-mv,s=now/1000;mWp+=dt*(run?9:4.5)*mv;const w=Math.sin(mWp)*mv,am=run?1.1:.55,sn=w>0?1:-1;
+ if(sn!==mSg&&mv>.3){mSg=sn;tone(run?48:40,.12,Math.max(0,.5-d/22)*mv)}
+ const sk=mAI===2||mAI===4;
+ armL.rotation.x=-w*am-(run?.8:0)+Math.sin(s*1.1)*.05;armR.rotation.x=w*am-(run?.8:0)-Math.sin(s*1.1)*.05;
+ legL.rotation.x=-w*(run?1:.6);legR.rotation.x=w*(run?1:.6);
+ armL.userData.e.rotation.x=-.3-Math.max(0,-w)*.8-(run?.6:0);armR.userData.e.rotation.x=-.3-Math.max(0,w)*.8-(run?.6:0);
+ legL.userData.e.rotation.x=.25+Math.max(0,w)*.9;legR.userData.e.rotation.x=.25+Math.max(0,-w)*.9;
+ const tr=.35+(run?.5:sk?.2:0);tor.rotation.x+=(tr-tor.rotation.x)*Math.min(1,dt*4);
+ tor.position.y=1.55+Math.abs(w)*.1-(run?.1:0)+Math.sin(s*1.7)*.02*idle;tor.scale.setScalar(1+Math.sin(s*2.2)*.03);
+ head.rotation.y=(mAI===0||sk)?Math.sin(s*.6)*.7*idle+Math.sin(s*1.9)*.15*idle:0;head.rotation.x+=((sk?.4:run?-.2:0)-head.rotation.x)*Math.min(1,dt*5);
+ head.rotation.z=Math.sin(s*2.3)*.12*mv+Math.sin(s*.7)*.1*idle;tail.rotation.y=Math.sin(s*(run?6:2))*.5}
+function monFx(d,dt){const v=Math.max(0,.55-d/32);
+ if(mAI!==mAIp){const o=mAIp;mAIp=mAI;
+  if(mAI===1)tone(320,.3,v*.5);
+  else if(mAI===3){tone(75,1,v);tone(110,.7,v*.8);tone(520,.25,v*.4);if(state==='play'&&d<22)say('It saw you','Run!',2)}
+  else if(mAI===4&&o===3)tone(190,.5,v*.5)}
+ mSnd-=dt;if(mSnd<=0){mSnd=9+Math.random()*14;if(mAI!==3&&d<26)tone(48+Math.random()*12,1.1,v*.6)}}
 
 function tick(dt){
  const now=performance.now(),yaw=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ').y;
@@ -268,28 +344,17 @@ function tick(dt){
  for(const k in remotes)updRemote(remotes[k],dt);
  cave.intensity=Math.random()<.08?.2:.9+Math.random()*.5;cloud.rotation.y+=dt*.003;WT.value=now/1000;
  bird-=dt;if(bird<=0){bird=2+Math.random()*6;const f=1800+Math.random()*1500;tone(f,.08,.05);setTimeout(()=>tone(f*1.25,.1,.05),110);if(Math.random()<.15)tone(110,.9,.06)}
- if(state==='lobby')keyTouch(now);
+ if(state==='lobby'||state==='play')keyTouch(now);
  // monster (host simulates, others follow)
- if(isHost&&phase==='play'){t+=dt;
-  if(t>10){const cs=[];if(state==='play')cs.push(HP);for(const k in remotes)if(remotes[k].alive)cs.push(remotes[k].g.position);
-   let bd=1e9,tg=null;cs.forEach(p=>{const d=Math.hypot(p.x-mon.position.x,p.z-mon.position.z);if(d<bd){bd=d;tg=p}});
-   if(tg){const sp=2.4+got*.55,ax=tg.x-mon.position.x,az=tg.z-mon.position.z,l=Math.hypot(ax,az)||1;
-    const ox=mon.position.x,oz=mon.position.z;let ux=ax/l,uz=az/l;
-    if(monS>.35){const tx=ux-uz*monD*1.5,tz=uz+ux*monD*1.5,m=Math.hypot(tx,tz)||1;ux=tx/m;uz=tz/m}
-    mon.position.x+=ux*sp*dt;mon.position.z+=uz*sp*dt;
-    if(probe(vm.set(mon.position.x,mon.position.y+1.2,mon.position.z),.55,mon.position.y+1.1)){mon.position.x+=PO.x;mon.position.z+=PO.z}
-    if(Math.hypot(mon.position.x-ox,mon.position.z-oz)<sp*dt*.5){monS+=dt;if(monS>1.6){monD=-monD;monS=.36}}else monS=Math.max(0,monS-dt*2);
-    const g=groundAt(mon.position.x,mon.position.z,mon.position.y,.35,1.1);mon.position.y+=((g>-1e8?g:0)-mon.position.y)*Math.min(1,dt*8)}
-   else{phase='end';win=0}}}
+ if(isHost&&phase==='play'){t+=dt;monAI(dt)}
  if(!isHost)mon.position.lerp(monT,.3);
  mon.visible=phase==='play';
  const dx=HP.x-mon.position.x,dz=HP.z-mon.position.z,d=Math.hypot(dx,dz)||1;
- if(phase==='play'&&t>10){mon.rotation.y=Math.atan2(dx,dz);const w=Math.sin(t*(6+got));armL.rotation.x=w*.9;armR.rotation.x=-w*.9;legL.rotation.x=-w*.8;legR.rotation.x=w*.8;tor.position.y=1.55+Math.abs(w)*.1;anim(w);if(w*lw<0)tone(50,.12,Math.max(0,.6-d/25));lw=w}
+ if(phase==='play'){if(!isHost){let q=mYT-mYaw;q=Math.atan2(Math.sin(q),Math.cos(q));mYaw+=q*Math.min(1,dt*8)}mon.rotation.y=mYaw;mAnim(dt,now,d);monFx(d,dt)}
  if(state==='play'){
-  if(t>10&&Math.hypot(d,HP.y-mon.position.y-1.3)<1.3)over('caught');
-  if(Math.abs(t-10)<dt){say('It is awake','Run.',3);tone(70,.9,.4);tone(95,.7,.3)}
-  const nr=t>10&&d<10;hemi.intensity+=((nr?.4:.85)-hemi.intensity)*dt*2;S.fog.color.lerp(nr?FR:FC,dt*2);S.fog.far+=((nr?60:130)-S.fog.far)*dt*2;
-  beat-=dt;if(beat<=0&&t>10){tone(55,.15,.45);setTimeout(()=>tone(46,.15,.3),180);beat=Math.max(.35,d/9)}
+  if(Math.hypot(d,HP.y-mon.position.y-1.3)<1.3)over('caught');
+  const nr=(mAI===3&&d<14)||d<5;hemi.intensity+=((nr?.4:.85)-hemi.intensity)*dt*2;S.fog.color.lerp(nr?FR:FC,dt*2);S.fog.far+=((nr?60:130)-S.fog.far)*dt*2;
+  beat-=dt;if(beat<=0&&(mAI===3||d<8)){tone(55,.15,.45);setTimeout(()=>tone(46,.15,.3),180);beat=Math.max(.35,d/9)}
   bans.forEach((b,i)=>{if(!b.visible)return;b.rotation.y+=dt*2;b.position.y=b.userData.y+Math.sin(now/400+i)*.08;
    if(hands.some(h=>h.w.distanceTo(b.position)<.45)){maskB|=1<<i;mask2got();tone(660,.15,.3);setTimeout(()=>tone(990,.25,.3),100);if(!isHost)send({t:'b',i});
     if(got>=NB)say('All bananas found','Reach the exit!',4)}});
@@ -298,10 +363,10 @@ function tick(dt){
  // network
  if(peer&&peer.id&&now>nx){nx=now+80;const f=v=>[v.x,v.y,v.z].map(n=>Math.round(n*100)/100);
   send({t:'p',id:peer.id,n:myName,a:state==='play'?1:0,q:[...f(HP),...f(hands[0].w),...f(hands[1].w)]});
-  if(isHost)send({t:'s',m:[mon.position.x,mon.position.z,mon.position.y].map(n=>Math.round(n*100)/100),b:maskB,ph:phase,w:win,tt:t})}
+  if(isHost)send({t:'s',m:[mon.position.x,mon.position.z,mon.position.y].map(n=>Math.round(n*100)/100),b:maskB,ph:phase,w:win,tt:t,a:mAI,y:Math.round(mYaw*100)/100})}
 }
 R.setAnimationLoop(time=>{const dt=Math.min((time-last)/1000||.016,.05);last=time;
- if(R.xr.isPresenting){if(state==='off'){toLobby();say('Welcome to Spidermakey','Type your name at the computer',8)}tick(dt)}
+ if(R.xr.isPresenting){if(state==='off'){if(isHost)hostStart();else startRound();say('Welcome to Spidermakey','Find the cave. Collect the bananas.',7)}tick(dt)}
  R.render(S,cam)});
 drawKb();drawMon();drawHud();
 // enter VR
