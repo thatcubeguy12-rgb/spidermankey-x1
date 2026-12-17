@@ -9,24 +9,24 @@ button{font:inherit;font-size:22px;padding:14px 38px;background:#ff7a1a;color:#f
 button:disabled{background:#444;color:#999}
 </style></head><body>
 <div id="ui"><h1>Spidermakey</h1>
-<p>Type your name and join a room at the computer, then swing your arms to move: push off the floor, walls and crates with your hands, like Gorilla Tag. Team up to find every cursed banana and reach the exit. Something is awake underground, and it gets faster with every banana.</p>
+<p>Type your name and join a room at the computer, then swing your arms to move: push off the floor, walls and crates with your hands, like Gorilla Tag. Follow the floor markings, explore the marked sectors, and find every cursed banana before reaching the exit. Something is awake underground, and it gets faster with every banana.</p>
 <button id="b" disabled>Checking VR...</button><p id="m"></p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.setSize(innerWidth,innerHeight);
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.02;
 R.xr.enabled=true;R.xr.setReferenceSpaceType('local-floor');document.body.appendChild(R.domElement);
-const S=new THREE.Scene();S.background=new THREE.Color(0x090d12);S.fog=new THREE.FogExp2(0x171b20,.018);
+const S=new THREE.Scene();S.background=new THREE.Color(0x080b10);S.fog=new THREE.FogExp2(0x141920,.019);
 const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,400);
 const rig=new THREE.Group(),body=new THREE.Group();body.add(cam);rig.add(body);S.add(rig);
 // monkey body: eye height and arm reach come from the measured headset height
 const EYE=.7;let cal=10;
-const hemi=new THREE.HemisphereLight(0xc9d9ee,0x30251e,1.1);S.add(hemi);
-const ambientFill=new THREE.AmbientLight(0x8796a8,.22);S.add(ambientFill);
-const keyLight=new THREE.DirectionalLight(0xffdfbd,.9);keyLight.position.set(-12,22,16);S.add(keyLight);
-const rimLight=new THREE.DirectionalLight(0x6688bb,.55);rimLight.position.set(18,12,-22);S.add(rimLight);
+const hemi=new THREE.HemisphereLight(0xc9d9ee,0x30251e,.94);S.add(hemi);
+const ambientFill=new THREE.AmbientLight(0x8796a8,.18);S.add(ambientFill);
+const keyLight=new THREE.DirectionalLight(0xffdfbd,.78);keyLight.position.set(-12,22,16);S.add(keyLight);
+const rimLight=new THREE.DirectionalLight(0x6688bb,.48);rimLight.position.set(18,12,-22);S.add(rimLight);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
 const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.78,metalness:(c===MET||c===0x6a7076)?.42:.06});
 const boxes=[],V=[],FL=[];let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -98,6 +98,40 @@ function bake(){const G={},c=new THREE.Color();for(const v of V){const[x,y,z,w,h
  vec2 e=fract(p/2.5);diffuseColor.rgb*=1.-.3*step(min(e.x,e.y),.008);`)};
  for(const k in G){const g=new THREE.BufferGeometry();for(const n in G[k])g.setAttribute(n,new THREE.Float32BufferAttribute(G[k][n],n==='kd'||n==='nr'?1:3));g.computeBoundingSphere();S.add(new THREE.Mesh(g,M))}}
 bake();
+// Map readability pass: subtle route inlays and recognizable floor landmarks.
+// These are decorative and stay flush with the existing collision floor.
+const floorInk=new THREE.MeshStandardMaterial({color:0x4c4030,roughness:.92,metalness:.05}),
+ routeInk=new THREE.MeshStandardMaterial({color:0x80613a,roughness:.78,metalness:.12,emissive:0x241506}),
+ grateMat=new THREE.MeshStandardMaterial({color:0x252a2d,roughness:.86,metalness:.28}),
+ plateMat=new THREE.MeshStandardMaterial({color:0x51565a,roughness:.74,metalness:.3});
+function floorBar(x,z,w,d,material,ry=0){
+ const q=new THREE.Mesh(new THREE.BoxGeometry(w,.018,d),material);q.position.set(x,.012,z);q.rotation.y=ry;S.add(q);return q}
+function floorArrow(x,z,angle,material=routeInk){
+ const g=new THREE.Group(),base=new THREE.Mesh(new THREE.BoxGeometry(.12,.018,.62),material),
+ tip=new THREE.Mesh(new THREE.ConeGeometry(.19,.34,3),material);
+ base.position.y=.014;base.position.z=.06;tip.rotation.x=Math.PI/2;tip.position.set(0,.025,-.28);
+ g.add(base,tip);g.position.set(x,.012,z);g.rotation.y=angle;S.add(g)}
+// Main route from the lobby to the specimen chamber, with branches at the hub.
+for(let z=17;z>=8;z-=3)floorBar(0,z,.09,.85,routeInk);
+floorArrow(0,11,0);floorArrow(-8,5,Math.PI/2);floorArrow(8,5,-Math.PI/2);
+floorArrow(0,-7,Math.PI);floorArrow(-20,17,Math.PI/2);floorArrow(20,17,-Math.PI/2);
+// Maintenance grates and metal access panels make corridors easier to read.
+for(const [x,z,w,d] of[[-20,0,5,.85],[20,0,5,.85],[-6,-20,4,.8],[6,-20,4,.8],[-24,14,3,.7],[24,14,3,.7]]){
+ floorBar(x,z,w,d,grateMat);
+ for(let k=-2;k<=2;k++)floorBar(x+k*w/5,z,w<4?.035:.045,d*.82,plateMat);
+}
+for(const [x,z] of[[-8,6],[8,6],[0,-8],[-20,-8],[20,-8],[0,24]]){
+ const p=new THREE.Mesh(new THREE.BoxGeometry(1.35,.035,1.35),plateMat);p.position.set(x,.025,z);S.add(p);
+ for(const a of[-.48,.48])for(const b of[-.48,.48]){
+  const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,8),plateMat);
+  bolt.position.set(x+a,.052,z+b);S.add(bolt)}
+}
+// Color-coded room beacons: amber lab, blue storage, green exit corridor.
+function beacon(x,z,color){
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.08,1.25,8),plateMat);post.position.set(x,.62,z);S.add(post);
+ const orb=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.1,roughness:.25}));
+ orb.position.set(x,1.32,z);S.add(orb)}
+beacon(-9,6,0xffa33b);beacon(9,6,0x55aaff);beacon(0,-8,0x68ff9b);
 function inst(g,m,l){const im=new THREE.InstancedMesh(g,m,l.length);l.forEach((a,i)=>{o3.position.set(a[0],a[1],a[2]);o3.rotation.set(a[3]||0,a[4]||0,a[5]||0);o3.updateMatrix();im.setMatrixAt(i,o3.matrix)});im.frustumCulled=false;S.add(im)}
 const basic=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o)),fm=basic(0xffffff),add={transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide};
 inst(new THREE.BoxGeometry(2,.08,.3),basic(0xeaf4ff),tubes);inst(new THREE.BoxGeometry(2,.08,.3),fm,flick);
@@ -145,7 +179,62 @@ for(let i=0;i<6;i++)for(const k of[-1,1]){const q=part(CN,bone,k*.065,.1-i*.07,.
 for(const [x,y,r] of[[-.1,.27,.034],[.11,.31,.028],[-.13,.16,.016],[.14,.19,.02]]){part(SM,dark,x,y,.16,r*2,r*2,.04,head);part(SM,eye,x,y,.2,r*.55,r*.55,r*.4,head)}
 for(const k of[-1,1]){const q=part(CN,bone,k*.1,.42,-.04,.05,k>0?.7:.45,.05,head);q.rotation.z=k*2.5}
 const tail=grp(0,2.1,-.18,mon);for(let i=0;i<4;i++){const x=(i-1.5)*.16;tail.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[x,0,0],[x*2,.3,-.4],[x*3,-.3,-.7],[x*3.5,-1.1-i%2*.3,-.55]].map(a=>new THREE.Vector3(...a))),14,.028,5),skin))}
-const armL=limb(-.45,2.15,2.3,.11,1),armR=limb(.45,2.15,2.3,.11,1),legL=limb(-.18,1.35,1.35,.13),legR=limb(.18,1.35,1.35,.13);mon.scale.setScalar(1.25);S.add(mon);
+const armL=limb(-.45,2.15,2.3,.11,1),armR=limb(.45,2.15,2.3,.11,1),legL=limb(-.18,1.35,1.35,.13),legR=limb(.18,1.35,1.35,.13);mon.scale.setScalar(1.3);S.add(mon);
+// Creature upgrade: layered chitin, exposed jaw, extra eyes, dorsal spines and hooked claws.
+const chitin=new THREE.MeshStandardMaterial({color:0x24272a,roughness:.48,metalness:.22}),
+ chitinEdge=new THREE.MeshStandardMaterial({color:0x625044,roughness:.72,metalness:.08}),
+ wound=new THREE.MeshStandardMaterial({color:0x40151b,roughness:.9}),
+ glowVein=new THREE.MeshStandardMaterial({color:0x6e171d,emissive:0x3a080d,emissiveIntensity:.8,roughness:.65}),
+ tooth=new THREE.MeshStandardMaterial({color:0xd8d0b9,roughness:.35});
+function plate(parent,x,y,z,sx,sy,sz,material,rot=0){
+ const q=part(SM,material,x,y,z,sx,sy,sz,parent);q.rotation.z=rot;return q}
+function spike(parent,x,y,z,sx,sy,sz,material,rz=0){
+ const q=part(CN,material,x,y,z,sx,sy,sz,parent);q.rotation.z=rz;return q}
+// Heavy overlapping chest plates and shoulder shells.
+plate(tor,0,.62,.205,.32,.25,.105,chitin);
+plate(tor,0,.38,.225,.29,.17,.09,chitinEdge);
+for(const side of[-1,1]){
+ plate(tor,side*.25,.55,.04,.17,.28,.16,chitin,side*-.24);
+ plate(tor,side*.29,.36,.12,.12,.2,.09,chitinEdge,side*-.3);
+ spike(tor,side*.34,.76,-.01,.095,.34,.09,chitin,side*-.75);
+ // Small glowing wounds/veins across the front of the torso.
+ const vein=part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  new THREE.Vector3(side*.04,.68,.292),new THREE.Vector3(side*.12,.58,.305),
+  new THREE.Vector3(side*.08,.49,.307),new THREE.Vector3(side*.2,.4,.27)
+ ]),12,.012,5),glowVein,0,0,0,1,1,1,tor);
+ // Forearm scutes and three hooked fingers on each hand.
+ const fore=side<0?armL:armR;
+ for(let j=0;j<3;j++)spike(fore,side*(.055+j*.035),-.22-j*.12,.075,.045,.17,.045,chitin,side*.32);
+ for(let j=0;j<3;j++){
+  const claw=part(CN,tooth,side*(.12+j*.065),-.02-j*.012,.13,.025,.12,.025,head);
+  claw.rotation.x=Math.PI;claw.rotation.z=side*.18;
+ }
+}
+// Dorsal armor and jagged spines running down the back.
+for(let j=0;j<6;j++){
+ const y=.82-j*.15;
+ spike(tor,0,y,-.205,.085,.23,.09,j%2?chitin:chitinEdge,0);
+ plate(tor,0,y-.065,-.205,.23,.075,.055,chitin,0);
+}
+// Split lower jaw with visible teeth; jaw is animated during idle and chase.
+const jaw=grp(0,-.16,.17,head);
+plate(jaw,0,-.025,.035,.15,.075,.105,chitinEdge);
+for(let j=-2;j<=2;j++){
+ const f=part(CN,tooth,j*.047,.025,.105,.018,.09,.018,jaw);f.rotation.x=Math.PI;
+}
+for(const side of[-1,1]){
+ // Additional smaller eyes create a more unsettling multi-eyed face.
+ const eyeSocket=part(SM,dark,side*.19,.22,.12,.075,.075,.035,head);
+ const eyeGlow=part(SM,eye,side*.19,.22,.153,.035,.035,.02,head);
+ eyeGlow.material=eye;
+ spike(head,side*.22,.37,.015,.045,.18,.045,chitin,side*-.55);
+}
+// Bone ridges and dark plates on the hips and knees.
+for(const side of[-1,1]){
+ plate(mon,side*.2,.86,-.02,.14,.22,.16,chitin,side*.2);
+ spike(mon,side*.2,.68,.03,.055,.18,.055,chitinEdge,side*.2);
+}
+
 {const m=new THREE.Mesh(shG,shM);m.scale.setScalar(.7);m.position.y=.02;mon.add(m)}
 // hands
 const hands=[0,1].map(i=>{const g=R.xr.getControllerGrip(i);body.add(g);
@@ -360,7 +449,7 @@ function mAnim(dt,now,d){const run=mAI===3,dx=mon.position.x-mPx,dz=mon.position
  const tr=.35+(run?.5:sk?.2:0);tor.rotation.x+=(tr-tor.rotation.x)*Math.min(1,dt*4);
  tor.position.y=1.55+Math.abs(w)*.1-(run?.1:0)+Math.sin(s*1.7)*.02*idle;tor.scale.setScalar(1+Math.sin(s*2.2)*.03);
  head.rotation.y=(mAI===0||sk)?Math.sin(s*.6)*.7*idle+Math.sin(s*1.9)*.15*idle:0;head.rotation.x+=((sk?.4:run?-.2:0)-head.rotation.x)*Math.min(1,dt*5);
- head.rotation.z=Math.sin(s*2.3)*.12*mv+Math.sin(s*.7)*.1*idle;tail.rotation.y=Math.sin(s*(run?6:2))*.3;
+ head.rotation.z=Math.sin(s*2.3)*.12*mv+Math.sin(s*.7)*.1*idle;jaw.rotation.x=.05+Math.sin(s*(run?13:2.2))*(run?.16:.035);tail.rotation.y=Math.sin(s*(run?6:2))*.3;
  if(!run&&Math.sin(s*.9)>.93)head.rotation.z=Math.sin(s*40)*.35;
  if(run&&d<3.5){armL.rotation.x=armR.rotation.x=-2.2+Math.sin(s*18)*.35;armL.userData.e.rotation.x=armR.userData.e.rotation.x=-.5;head.rotation.x=-.35}}
 function monFx(d,dt){const v=Math.max(0,.55-d/32);
@@ -374,21 +463,33 @@ function tick(dt){
  const now=performance.now(),yaw=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ').y;
  if(spawnGrace>0){spawnGrace=Math.max(0,spawnGrace-dt);if(rig.position.y < -0.05 || !Number.isFinite(rig.position.y)){rig.position.set(spawnX,0,spawnZ);vel.set(0,0,0);hands.forEach(h=>{h.prev=null;h.on=false})}else if(rig.position.y<0){rig.position.y=0;vel.y=0}}
  if(cal&&cam.position.y>.5&&!--cal){const y=cam.position.y;body.position.set(-cam.position.x,EYE-y,-cam.position.z);hands.forEach(h=>h.prev=null)}
- hands.forEach((h,i)=>{v2.set(i?.2:-.2,-.3,0).applyAxisAngle(UP,yaw).add(cam.position);h.arm.position.copy(v2);h.lp.copy(h.g.position);h.hm.position.copy(h.lp);h.hm.position.y=Math.max(h.lp.y,.04-body.position.y-rig.position.y);h.hm.quaternion.copy(h.g.quaternion);
-  h.arm.scale.z=v2.distanceTo(h.hm.position);h.arm.lookAt(v1.copy(h.hm.position).add(body.position).add(rig.position))});
+ hands.forEach((h,i)=>{v2.set(i?.2:-.2,-.3,0).applyAxisAngle(UP,yaw).add(cam.position);h.arm.position.copy(v2);
+  // Grip and glove are siblings under the same calibrated body transform:
+  // copy the complete local pose directly so the rendered hand matches the controller.
+  h.lp.copy(h.g.position);h.hm.position.copy(h.g.position);h.hm.quaternion.copy(h.g.quaternion);
+  h.arm.scale.z=Math.max(.05,v2.distanceTo(h.hm.position));h.arm.lookAt(v1.copy(h.hm.position).add(body.position).add(rig.position))});
  if(mTimer>0&&(state==='play'||state==='lobby')){mTimer-=dt;if(mTimer<=0)M.m.visible=false}
  if((state==='dead'||state==='win'||state==='lose')&&trig()&&now-stT>1200)toLobby();
  const push=v1.set(0,0,0);let c=0;
  hands.forEach((h,i)=>{const lp=h.lp;h.w.copy(lp).add(body.position).add(rig.position);let on=false;
-  if(h.prev&&probe(h.w,.1)){on=true;v2.copy(lp).sub(h.prev);if(v2.dot(NR)<.0015){push.sub(v2);c++}}
+  if(h.prev&&probe(h.w,.14)){on=true;v2.copy(lp).sub(h.prev);if(v2.dot(NR)<.0015){push.sub(v2);c++}}
   if(on&&!h.on&&now>h.cd){h.cd=now+120;tone(150+i*40,.05,.13);buzz(h,.3,20)}
   h.on=on;if(!h.prev)h.prev=new THREE.Vector3();h.prev.copy(lp)});
  HP.copy(cam.position).add(body.position).add(rig.position);
  const gh=groundAt(HP.x,HP.z,rig.position.y,.2,.3),gr=gh>-1e8&&rig.position.y<=gh+.03&&vel.y<=.6;
- if(c){push.multiplyScalar(1.3/c);rig.position.add(push);vel.lerp(v2.copy(push).divideScalar(dt),.55);resolve()}
- else{if(!gr)vel.y-=G*dt;const k=Math.exp(-(gr?7:.3)*dt);vel.x*=k;vel.z*=k;vel.y=Math.max(vel.y,-16);
-  const n=Math.min(6,Math.ceil(Math.abs(vel.y*dt)/.1)||1);for(let q=0;q<n;q++){rig.position.addScaledVector(vel,dt/n);resolve()}}
- if(vel.length()>8.5)vel.setLength(8.5);
+ if(c){
+  // Stronger Gorilla-Tag-style propulsion: hands push the body away from
+  // the surface, and the resulting momentum carries through the next swing.
+  push.multiplyScalar(2.35/c);rig.position.add(push);
+  vel.lerp(v2.copy(push).divideScalar(Math.max(dt,.008)),.72);resolve()
+ }else{
+  if(!gr)vel.y-=G*dt;
+  // Keep momentum on the ground instead of applying heavy walking friction.
+  const k=Math.exp(-(gr?2.0:.12)*dt);vel.x*=k;vel.z*=k;vel.y=Math.max(vel.y,-18);
+  const n=Math.min(8,Math.ceil(Math.abs(vel.y*dt)/.08)||1);
+  for(let q=0;q<n;q++){rig.position.addScaledVector(vel,dt/n);resolve()}
+ }
+ if(vel.length()>13.5)vel.setLength(13.5);
  if(landV>3){tone(70,.18,Math.min(.35,landV*.04));buzz(hands[0],.5,40);buzz(hands[1],.5,40)}landV=0;
  HP.copy(cam.position).add(body.position).add(rig.position);
  [[shs[0],HP],[shs[1],hands[0].w],[shs[2],hands[1].w]].forEach(a=>{const g=groundAt(a[1].x,a[1].z,a[1].y,.05,.05);a[0].visible=g>-1e8;if(g>-1e8)a[0].position.set(a[1].x,g+.02,a[1].z)});
