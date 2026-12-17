@@ -14,16 +14,21 @@ button:disabled{background:#444;color:#999}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.setSize(innerWidth,innerHeight);
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
 R.xr.enabled=true;R.xr.setReferenceSpaceType('local-floor');document.body.appendChild(R.domElement);
-const S=new THREE.Scene();S.background=new THREE.Color(0x0b0a0a);S.fog=new THREE.Fog(0x1c1816,6,44);
+const S=new THREE.Scene();S.background=new THREE.Color(0x090d12);S.fog=new THREE.FogExp2(0x171b20,.018);
 const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,400);
 const rig=new THREE.Group(),body=new THREE.Group();body.add(cam);rig.add(body);S.add(rig);
 // monkey body: eye height and arm reach come from the measured headset height
-const EYE=.7;let cal=10,reach=1.9;
-const hemi=new THREE.HemisphereLight(0xd8d0c4,0x3a302a,.9);S.add(hemi);
+const EYE=.7;let cal=10;
+const hemi=new THREE.HemisphereLight(0xc9d9ee,0x30251e,1.1);S.add(hemi);
+const ambientFill=new THREE.AmbientLight(0x8796a8,.22);S.add(ambientFill);
+const keyLight=new THREE.DirectionalLight(0xffdfbd,.9);keyLight.position.set(-12,22,16);S.add(keyLight);
+const rimLight=new THREE.DirectionalLight(0x6688bb,.55);rimLight.position.set(18,12,-22);S.add(rimLight);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
-const mat=c=>new THREE.MeshLambertMaterial({color:c});
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.78,metalness:(c===MET||c===0x6a7076)?.42:.06});
 const boxes=[],V=[],FL=[];let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 function mk(V,M){const g=new THREE.BoxGeometry(1,1,1),bp=g.attributes.position.array,bn=g.attributes.normal.array,bi=g.index.array,vc=bp.length/3,n=V.length,L=bp.length,
  P=new Float32Array(n*L),N=new Float32Array(n*L),C=new Float32Array(n*L),I=new Uint32Array(n*bi.length),c=new THREE.Color();
@@ -124,7 +129,10 @@ bPos.forEach(p=>{const g=new THREE.Group(),r=new THREE.Mesh(new THREE.TorusGeome
 const exit=new THREE.Mesh(new THREE.BoxGeometry(4.4,3.2,.25),new THREE.MeshBasicMaterial({color:0xaa2222}));exit.position.set(0,1.6,-29.5);S.add(exit);
 const mon=new THREE.Group();
 const tc=document.createElement('canvas');tc.width=tc.height=128;{const x=tc.getContext('2d');x.fillStyle='#b4aca0';x.fillRect(0,0,128,128);for(let i=0;i<1400;i++){x.fillStyle=['#8a8078','#cfc8bc','#6a5a58'][i%3];x.fillRect(rnd()*128,rnd()*128,1+rnd()*3,1+rnd()*3)}x.strokeStyle='#5a3038';for(let i=0;i<30;i++){let a=rnd()*128,b=rnd()*128;x.beginPath();x.moveTo(a,b);for(let j=0;j<4;j++)x.lineTo(a+=rnd()*20-10,b+=rnd()*20);x.stroke()}}
-const skin=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(tc),emissive:0x141010}),bone=mat(0x8a8272),dark=new THREE.MeshBasicMaterial({color:0x030202}),eye=new THREE.MeshBasicMaterial({color:0xd8ffff});
+const skin=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(tc),roughness:.94,metalness:0,emissive:0x100909});
+const bone=new THREE.MeshStandardMaterial({color:0xaaa18e,roughness:.82});
+const dark=new THREE.MeshStandardMaterial({color:0x080706,roughness:.42});
+const eye=new THREE.MeshStandardMaterial({color:0xd8ffff,emissive:0x6bffff,emissiveIntensity:1.2,roughness:.2});
 const SM=new THREE.SphereGeometry(1,14,10),CY=new THREE.CylinderGeometry(1,.55,1,9).translate(0,-.5,0),CN=new THREE.ConeGeometry(1,1,6).rotateX(Math.PI).translate(0,-.5,0),RB=new THREE.TorusGeometry(1,.07,5,14,4.4).rotateZ(-.63).rotateX(Math.PI/2);
 function part(g,m,x,y,z,a,b,c,p){const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.scale.set(a,b,c);p.add(q);return q}
 function grp(x,y,z,p){const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g}
@@ -141,9 +149,20 @@ const armL=limb(-.45,2.15,2.3,.11,1),armR=limb(.45,2.15,2.3,.11,1),legL=limb(-.1
 {const m=new THREE.Mesh(shG,shM);m.scale.setScalar(.7);m.position.y=.02;mon.add(m)}
 // hands
 const hands=[0,1].map(i=>{const g=R.xr.getControllerGrip(i);body.add(g);
- const hm=new THREE.Group(),bl=mat(0x2340b0),tn=mat(0xa8804e),bit=(m,x,y,z,a,b,c)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),m);q.position.set(x,y,z);q.scale.set(a,b,c);hm.add(q)};
- bit(bl,0,0,.01,.055,.035,.065);bit(tn,0,-.02,0,.045,.022,.055);for(let k=-1;k<2;k++)bit(bl,k*.034,0,-.085,.017,.017,.05);bit(bl,(i?-1:1)*.062,-.01,-.015,.018,.018,.043);body.add(hm);
- const arm=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,1,8).rotateX(Math.PI/2).translate(0,0,.5),mat(0x2340b0));body.add(arm);
+ const hm=new THREE.Group(),suit=new THREE.MeshStandardMaterial({color:0x173b83,roughness:.48,metalness:.12}),
+ glove=new THREE.MeshStandardMaterial({color:0x253e55,roughness:.62}),
+ seam=new THREE.MeshStandardMaterial({color:0x9ab4c9,roughness:.42,metalness:.2}),
+ bit=(m,x,y,z,a,b,c)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),m);q.position.set(x,y,z);q.scale.set(a,b,c);hm.add(q);return q};
+ bit(suit,0,0,.035,.061,.047,.075);
+ bit(glove,0,-.005,-.035,.064,.045,.071);
+ bit(seam,0,.012,.055,.048,.009,.012);
+ for(let k=-1;k<=1;k++){const x=k*.036,len=k===0?.083:.071;
+  bit(glove,x,-.004,-.115,.014,.014,len*.62);
+  bit(glove,x,-.012,-.16,.012,.012,.022);
+  bit(seam,x,-.001,-.105,.008,.006,.008)}
+ const thumb=bit(glove,(i?-1:1)*.078,-.006,-.055,.019,.018,.052);thumb.rotation.z=(i?-1:1)*-.42;
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.062,1,12).rotateX(Math.PI/2).translate(0,0,.5),suit);body.add(arm);
+ const cuff=new THREE.Mesh(new THREE.TorusGeometry(.047,.009,8,16),seam);cuff.rotation.x=Math.PI/2;cuff.position.z=.025;hm.add(cuff);body.add(hm);
  return{g,hm,lp:new THREE.Vector3(),arm,prev:null,w:new THREE.Vector3(),on:false,cd:0,src:null}});
 // HUD (left wrist) + message panel
 function panel(w,h,pw,ph){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),t=new THREE.CanvasTexture(c);
@@ -354,8 +373,8 @@ function monFx(d,dt){const v=Math.max(0,.55-d/32);
 function tick(dt){
  const now=performance.now(),yaw=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ').y;
  if(spawnGrace>0){spawnGrace=Math.max(0,spawnGrace-dt);if(rig.position.y < -0.05 || !Number.isFinite(rig.position.y)){rig.position.set(spawnX,0,spawnZ);vel.set(0,0,0);hands.forEach(h=>{h.prev=null;h.on=false})}else if(rig.position.y<0){rig.position.y=0;vel.y=0}}
- if(cal&&cam.position.y>.5&&!--cal){const y=cam.position.y;body.position.set(-cam.position.x,EYE-y,-cam.position.z);reach=Math.max(1.8,Math.min(2.8,(EYE-.1)/(Math.max(y,.8)*.3)));hands.forEach(h=>h.prev=null)}
- hands.forEach((h,i)=>{v2.set(i?.2:-.2,-.3,0).applyAxisAngle(UP,yaw).add(cam.position);h.arm.position.copy(v2);h.lp.copy(h.g.position).sub(v2).multiplyScalar(reach).add(v2);h.hm.position.copy(h.lp);h.hm.position.y=Math.max(h.lp.y,.04-body.position.y-rig.position.y);h.hm.quaternion.copy(h.g.quaternion);
+ if(cal&&cam.position.y>.5&&!--cal){const y=cam.position.y;body.position.set(-cam.position.x,EYE-y,-cam.position.z);hands.forEach(h=>h.prev=null)}
+ hands.forEach((h,i)=>{v2.set(i?.2:-.2,-.3,0).applyAxisAngle(UP,yaw).add(cam.position);h.arm.position.copy(v2);h.lp.copy(h.g.position);h.hm.position.copy(h.lp);h.hm.position.y=Math.max(h.lp.y,.04-body.position.y-rig.position.y);h.hm.quaternion.copy(h.g.quaternion);
   h.arm.scale.z=v2.distanceTo(h.hm.position);h.arm.lookAt(v1.copy(h.hm.position).add(body.position).add(rig.position))});
  if(mTimer>0&&(state==='play'||state==='lobby')){mTimer-=dt;if(mTimer<=0)M.m.visible=false}
  if((state==='dead'||state==='win'||state==='lose')&&trig()&&now-stT>1200)toLobby();
