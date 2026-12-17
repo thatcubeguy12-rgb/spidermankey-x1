@@ -38,6 +38,8 @@ const HALF=30,LZ=26,CO=0xb7ada0,MET=0x6a7076,WD=0x7a5232,DK=0x2a2624,LP=[],U={va
 const safe=(x,z)=>z>18.2&&Math.abs(x)<10;
 const vis=(x,y,z,w,h,d,c)=>B(x,y,z,w,h,d,c,1),col=(x,z,w,h,d)=>B(x,0,z,w,h,d,0,2);
 for(let i=0;i<9;i++){const x=i%3*20-20,z=(i/3|0)*20-20;B(x,-1,z,20,1,20,i===5||i===0?MET:0x8d867c);B(x,4.2,z,20,2,20,0x5a544e)}
+// Continuous invisible safety collider: guarantees a walkable floor even at tile seams.
+boxes.push({a:{x:-HALF,y:-.25,z:-HALF},b:{x:HALF,y:0,z:HALF}});
 function wall(ax,c,a,b,doors){let q=a;for(const d of [...doors,b+1.75]){const e=Math.min(d-1.75,b);if(e>q){const m=(q+e)/2,l=e-q;ax?(B(c,0,m,.5,4.2,l,CO),vis(c,0,m,.6,.22,l,DK)):(B(m,0,c,l,4.2,.5,CO),vis(m,0,c,l,.22,.6,DK))}
  if(d<b){ax?B(c,3.2,d,.5,1,3.5,CO):B(d,3.2,c,3.5,1,.5,CO);for(const k of[-1.9,1.9]){ax?vis(c,0,d+k,.65,3.3,.3,DK):vis(d+k,0,c,.3,3.3,.65,DK)}}q=d+1.75}}
 wall(0,-30,-30,30,[]);wall(0,30,-30,30,[]);wall(1,-30,-30,30,[]);wall(1,30,-30,30,[]);
@@ -233,6 +235,8 @@ function net(code){
     c.on('close',()=>{drop(id);isHost=true;status('Host left the room')})})}
   else status('Net error: '+e.type)})}
 const G=9.8,PO=new THREE.Vector3(),NR=new THREE.Vector3();let landV=0,monS=0,monD=1,bird=3,lw=0;
+// Spawn safety: remember a known lobby position and give the player a little clearance above the floor.
+let spawnX=0,spawnZ=LZ+1.8,spawnGrace=0;
 function probe(p,r,mt){PO.set(0,0,0);NR.set(0,1,0);let deep=0,f=false;
  for(const k of boxes){if(mt!==undefined&&k.b.y<=mt)continue;if(k.b.y<=.001){if(p.x>=k.a.x&&p.x<=k.b.x&&p.z>=k.a.z&&p.z<=k.b.z&&p.y<r){const q=r-p.y;f=true;PO.y+=q;if(q>deep){deep=q;NR.set(0,1,0)}}continue}
   const dx=p.x-Math.max(k.a.x,Math.min(p.x,k.b.x)),dy=p.y-Math.max(k.a.y,Math.min(p.y,k.b.y)),dz=p.z-Math.max(k.a.z,Math.min(p.z,k.b.z)),d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>=r)continue;
@@ -249,15 +253,15 @@ function resolve(){for(let i=0;i<2;i++){HP.copy(cam.position).add(body.position)
  HP.copy(cam.position).add(body.position).add(rig.position);const g=groundAt(HP.x,HP.z,rig.position.y,.2,.3);
  if(g>-1e8&&rig.position.y<g){if(vel.y<-2)landV=Math.max(landV,-vel.y);rig.position.y=g;if(vel.y<0)vel.y=0}
  if(rig.position.y<0){rig.position.y=0;if(vel.y<0)vel.y=0}const L=HALF-.6;rig.position.x=Math.max(-L,Math.min(L,rig.position.x));rig.position.z=Math.max(-L,Math.min(L,rig.position.z))}
-function spawn(x,z){const g=groundAt(x,z,0,.2,.6);rig.position.set(x,g>-1e8?g:0,z);vel.set(0,0,0);hands.forEach(h=>h.prev=null);cal=10}
+function spawn(x=0,z=18){const g=groundAt(x,z,1,.2,2);spawnX=x;spawnZ=z;spawnGrace=3;rig.position.set(x,g>-1e8?g:0,z);vel.set(0,0,0);hands.forEach(h=>{h.prev=null;h.on=false;h.w.set(0,0,0)});cal=10}
 function buzz(h,v,ms){try{const a=h.src.gamepad.hapticActuators[0];a.pulse(v,ms)}catch(e){}}
 const vm=new THREE.Vector3();
 // game
 const vel=new THREE.Vector3(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),HP=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
 function mask2got(){got=0;bans.forEach((b,i)=>{const o=maskB>>i&1;b.visible=!o;got+=o});exit.material.color.set(got>=NB?0x22ff66:0xaa2222);drawHud()}
-function startRound(){spawn((Math.random()-.5)*7,LZ+1.8);mask2got();resetMon();state='play';stT=performance.now();say('Find all '+NB+' bananas','The lobby is safe',6)}
+function startRound(){spawn(0,18);mask2got();resetMon();state='play';stT=performance.now();say('Find all '+NB+' bananas','The lobby is safe',6)}
 function hostStart(){phase='play';win=0;maskB=0;t=0;startRound()}
-function toLobby(){if(isHost)hostStart();else{state='lobby';spawn((Math.random()-.5)*7,LZ+1.8);say('Next round','Waiting for the host...',4)}}
+function toLobby(){if(isHost)hostStart();else{state='lobby';spawn(0,18);say('Next round','Waiting for the host...',4)}}
 function over(k){stT=performance.now();state=k==='caught'?'dead':k==='escaped'?'win':'lose';
  say(k==='caught'?'CAUGHT!':k==='escaped'?'You escaped!':'Nobody escaped','Squeeze a trigger to return to the lobby')}
 function trig(){const s=R.xr.getSession();if(!s)return false;for(const i of s.inputSources){const g=i.gamepad;if(g&&g.buttons[0]&&g.buttons[0].pressed)return true}return false}
@@ -349,6 +353,7 @@ function monFx(d,dt){const v=Math.max(0,.55-d/32);
 
 function tick(dt){
  const now=performance.now(),yaw=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ').y;
+ if(spawnGrace>0){spawnGrace=Math.max(0,spawnGrace-dt);if(rig.position.y < -0.05 || !Number.isFinite(rig.position.y)){rig.position.set(spawnX,0,spawnZ);vel.set(0,0,0);hands.forEach(h=>{h.prev=null;h.on=false})}else if(rig.position.y<0){rig.position.y=0;vel.y=0}}
  if(cal&&cam.position.y>.5&&!--cal){const y=cam.position.y;body.position.set(-cam.position.x,EYE-y,-cam.position.z);reach=Math.max(1.8,Math.min(2.8,(EYE-.1)/(Math.max(y,.8)*.3)));hands.forEach(h=>h.prev=null)}
  hands.forEach((h,i)=>{v2.set(i?.2:-.2,-.3,0).applyAxisAngle(UP,yaw).add(cam.position);h.arm.position.copy(v2);h.lp.copy(h.g.position).sub(v2).multiplyScalar(reach).add(v2);h.hm.position.copy(h.lp);h.hm.position.y=Math.max(h.lp.y,.04-body.position.y-rig.position.y);h.hm.quaternion.copy(h.g.quaternion);
   h.arm.scale.z=v2.distanceTo(h.hm.position);h.arm.lookAt(v1.copy(h.hm.position).add(body.position).add(rig.position))});
