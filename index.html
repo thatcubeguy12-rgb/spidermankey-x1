@@ -234,7 +234,7 @@ function net(code){
   else status('Net error: '+e.type)})}
 const G=9.8,PO=new THREE.Vector3(),NR=new THREE.Vector3();let landV=0,monS=0,monD=1,bird=3,lw=0;
 function probe(p,r,mt){PO.set(0,0,0);NR.set(0,1,0);let deep=0,f=false;
- for(const k of boxes){if(mt!==undefined&&k.b.y<=mt)continue;
+ for(const k of boxes){if(mt!==undefined&&k.b.y<=mt)continue;if(k.b.y<=.001){if(p.x>=k.a.x&&p.x<=k.b.x&&p.z>=k.a.z&&p.z<=k.b.z&&p.y<r){const q=r-p.y;f=true;PO.y+=q;if(q>deep){deep=q;NR.set(0,1,0)}}continue}
   const dx=p.x-Math.max(k.a.x,Math.min(p.x,k.b.x)),dy=p.y-Math.max(k.a.y,Math.min(p.y,k.b.y)),dz=p.z-Math.max(k.a.z,Math.min(p.z,k.b.z)),d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>=r)continue;
   let nx,ny,nz,pen;
   if(d>1e-5){nx=dx/d;ny=dy/d;nz=dz/d;pen=r-d}
@@ -248,8 +248,8 @@ function sph(y,r){v2.set(HP.x,y,HP.z);if(!probe(v2,r))return;rig.position.x+=PO.
 function resolve(){for(let i=0;i<2;i++){HP.copy(cam.position).add(body.position).add(rig.position);sph(HP.y,.22);sph(HP.y-.5,.26);sph(rig.position.y+.5,.25)}
  HP.copy(cam.position).add(body.position).add(rig.position);const g=groundAt(HP.x,HP.z,rig.position.y,.2,.3);
  if(g>-1e8&&rig.position.y<g){if(vel.y<-2)landV=Math.max(landV,-vel.y);rig.position.y=g;if(vel.y<0)vel.y=0}
- const L=HALF-.6;rig.position.x=Math.max(-L,Math.min(L,rig.position.x));rig.position.z=Math.max(-L,Math.min(L,rig.position.z))}
-function spawn(x,z){const g=groundAt(x,z,0,.2,6);rig.position.set(x,g>-1e8?g:0,z);vel.set(0,0,0);hands.forEach(h=>h.prev=null);cal=10}
+ if(rig.position.y<0){rig.position.y=0;if(vel.y<0)vel.y=0}const L=HALF-.6;rig.position.x=Math.max(-L,Math.min(L,rig.position.x));rig.position.z=Math.max(-L,Math.min(L,rig.position.z))}
+function spawn(x,z){const g=groundAt(x,z,0,.2,.6);rig.position.set(x,g>-1e8?g:0,z);vel.set(0,0,0);hands.forEach(h=>h.prev=null);cal=10}
 function buzz(h,v,ms){try{const a=h.src.gamepad.hapticActuators[0];a.pulse(v,ms)}catch(e){}}
 const vm=new THREE.Vector3();
 // game
@@ -349,9 +349,9 @@ function monFx(d,dt){const v=Math.max(0,.55-d/32);
 
 function tick(dt){
  const now=performance.now(),yaw=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ').y;
- if(cal&&cam.position.y&&!--cal){const y=cam.position.y;body.position.set(-cam.position.x,EYE-y,-cam.position.z);reach=Math.max(1.8,Math.min(2.8,(EYE-.1)/(Math.max(y,.8)*.3)));hands.forEach(h=>h.prev=null)}
- hands.forEach((h,i)=>{v2.set(i?.2:-.2,-.3,0).applyAxisAngle(UP,yaw).add(cam.position);h.arm.position.copy(v2);h.lp.copy(h.g.position).sub(v2).multiplyScalar(reach).add(v2);h.hm.position.copy(h.lp);h.hm.quaternion.copy(h.g.quaternion);
-  h.arm.scale.z=v2.distanceTo(h.lp);h.arm.lookAt(v1.copy(h.lp).add(body.position).add(rig.position))});
+ if(cal&&cam.position.y>.5&&!--cal){const y=cam.position.y;body.position.set(-cam.position.x,EYE-y,-cam.position.z);reach=Math.max(1.8,Math.min(2.8,(EYE-.1)/(Math.max(y,.8)*.3)));hands.forEach(h=>h.prev=null)}
+ hands.forEach((h,i)=>{v2.set(i?.2:-.2,-.3,0).applyAxisAngle(UP,yaw).add(cam.position);h.arm.position.copy(v2);h.lp.copy(h.g.position).sub(v2).multiplyScalar(reach).add(v2);h.hm.position.copy(h.lp);h.hm.position.y=Math.max(h.lp.y,.04-body.position.y-rig.position.y);h.hm.quaternion.copy(h.g.quaternion);
+  h.arm.scale.z=v2.distanceTo(h.hm.position);h.arm.lookAt(v1.copy(h.hm.position).add(body.position).add(rig.position))});
  if(mTimer>0&&(state==='play'||state==='lobby')){mTimer-=dt;if(mTimer<=0)M.m.visible=false}
  if((state==='dead'||state==='win'||state==='lose')&&trig()&&now-stT>1200)toLobby();
  const push=v1.set(0,0,0);let c=0;
