@@ -9,24 +9,24 @@ button{font:inherit;font-size:22px;padding:14px 38px;background:#ff7a1a;color:#f
 button:disabled{background:#444;color:#999}
 </style></head><body>
 <div id="ui"><h1>Spidermakey</h1>
-<p>Type your name and join a room at the computer, then swing your arms to move: push off the floor, walls and crates with your hands, like Gorilla Tag. Follow the floor markings, explore the marked sectors, and find every cursed banana before reaching the exit. Something is awake underground, and it gets faster with every banana.</p>
+<p>Type your name and join a room at the computer, then swing your arms to move: push off the floor, walls and crates with your hands, like Gorilla Tag. Press the red wall buttons to operate the heavy windowed security doors. The monster can force a door open after watching you near it for five seconds. Follow the floor markings, explore the marked sectors, and find every cursed banana before reaching the exit. Something is awake underground, and it gets faster with every banana.</p>
 <button id="b" disabled>Checking VR...</button><p id="m"></p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.setSize(innerWidth,innerHeight);
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.02;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.88;
 R.xr.enabled=true;R.xr.setReferenceSpaceType('local-floor');document.body.appendChild(R.domElement);
-const S=new THREE.Scene();S.background=new THREE.Color(0x080b10);S.fog=new THREE.FogExp2(0x141920,.019);
+const S=new THREE.Scene();S.background=new THREE.Color(0x080b10);S.fog=new THREE.FogExp2(0x10151c,.022);
 const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,400);
 const rig=new THREE.Group(),body=new THREE.Group();body.add(cam);rig.add(body);S.add(rig);
 // monkey body: eye height and arm reach come from the measured headset height
 const EYE=.7;let cal=10;
-const hemi=new THREE.HemisphereLight(0xc9d9ee,0x30251e,.94);S.add(hemi);
-const ambientFill=new THREE.AmbientLight(0x8796a8,.18);S.add(ambientFill);
-const keyLight=new THREE.DirectionalLight(0xffdfbd,.78);keyLight.position.set(-12,22,16);S.add(keyLight);
-const rimLight=new THREE.DirectionalLight(0x6688bb,.48);rimLight.position.set(18,12,-22);S.add(rimLight);
+const hemi=new THREE.HemisphereLight(0xc9d9ee,0x30251e,.78);S.add(hemi);
+const ambientFill=new THREE.AmbientLight(0x8796a8,.13);S.add(ambientFill);
+const keyLight=new THREE.DirectionalLight(0xffdfbd,.65);keyLight.position.set(-12,22,16);S.add(keyLight);
+const rimLight=new THREE.DirectionalLight(0x6688bb,.38);rimLight.position.set(18,12,-22);S.add(rimLight);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
 const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.78,metalness:(c===MET||c===0x6a7076)?.42:.06});
 const boxes=[],V=[],FL=[];let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -41,17 +41,76 @@ function mk(V,M){const g=new THREE.BoxGeometry(1,1,1),bp=g.attributes.position.a
 function B(x,y,z,w,h,d,c,f){if(f!==2)V.push([x,y,z,w,h,d,c]);if(!f||f===2)boxes.push({a:{x:x-w/2,y:y,z:z-d/2},b:{x:x+w/2,y:y+h,z:z+d/2}})}
 const HALF=30,LZ=26,CO=0xb7ada0,MET=0x6a7076,WD=0x7a5232,DK=0x2a2624,LP=[],U={value:1},o3=new THREE.Object3D();
 const safe=(x,z)=>z>18.2&&Math.abs(x)<10;
+
+const doors=[];
+const doorMetal=new THREE.MeshStandardMaterial({color:0x343b42,roughness:.62,metalness:.68});
+const doorEdge=new THREE.MeshStandardMaterial({color:0x858b91,roughness:.38,metalness:.78});
+const doorGlass=new THREE.MeshStandardMaterial({color:0x182d35,roughness:.18,metalness:.32,transparent:true,opacity:.88,emissive:0x07151c,emissiveIntensity:.45});
+const buttonMat=new THREE.MeshStandardMaterial({color:0x9b241d,roughness:.4,metalness:.35,emissive:0x310500,emissiveIntensity:.65});
+const buttonGlow=new THREE.MeshStandardMaterial({color:0xff4a2a,emissive:0xff2108,emissiveIntensity:1.25,roughness:.3});
+function makeDoor(ax,c,d){
+ const g=new THREE.Group();S.add(g);
+ const horizontal=ax===0; // wall plane z=c; otherwise wall plane x=c
+ const w=3.48,h=3.18,th=.34;
+ const panel=new THREE.Group();g.add(panel);
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(horizontal?w:th,h,horizontal?th:w),doorMetal);
+ panel.add(slab);
+ // Reinforced perimeter ribs and heavy cross braces.
+ for(const side of[-1,1]){
+  const rib=new THREE.Mesh(new THREE.BoxGeometry(horizontal?.12:th+.035,h,.11),doorEdge);
+  rib.position.set(horizontal?side*(w/2-.09):0,0,horizontal?0:side*(w/2-.09));panel.add(rib);
+ }
+ const bar=new THREE.Mesh(new THREE.BoxGeometry(horizontal?w-.12:th+.045,.13,horizontal?th+.045:w-.12),doorEdge);
+ bar.position.y=-h*.39;panel.add(bar);
+ const windowFrame=new THREE.Mesh(new THREE.BoxGeometry(horizontal?1.2:th+.06,1.02,horizontal?th+.06:1.2),doorEdge);
+ windowFrame.position.y=.55;panel.add(windowFrame);
+ const glass=new THREE.Mesh(new THREE.BoxGeometry(horizontal?1.02:th+.075,.82,horizontal?th+.075:1.02),doorGlass);
+ glass.position.y=.55;panel.add(glass);
+ // Narrow warning stripe and bolts make it read as a heavy industrial security shutter.
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(horizontal?w-.28:th+.04,.12,horizontal?th+.04:w-.28),
+  new THREE.MeshStandardMaterial({color:0x9a6725,roughness:.72,metalness:.25}));
+ stripe.position.y=-.9;panel.add(stripe);
+ for(let x=-1;x<=1;x+=2)for(let y of[-1.35,1.35]){
+  const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.035,8),doorEdge);
+  if(horizontal){bolt.rotation.x=Math.PI/2;bolt.position.set(x*1.55,y,th/2+.025)}
+  else{bolt.rotation.z=Math.PI/2;bolt.position.set(th/2+.025,y,x*1.55)}
+  panel.add(bolt);
+ }
+ // Side rails and overhead motor housing.
+ const frame=new THREE.Group();g.add(frame);
+ for(const side of[-1,1]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(horizontal?.16:.48,3.45,horizontal?.48:.16),doorEdge);
+  rail.position.set(horizontal?side*1.83:0,1.72,horizontal?0:side*1.83);frame.add(rail);
+ }
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(horizontal?3.9:.55,.28,horizontal?.55:3.9),doorMetal);
+ hood.position.y=3.38;frame.add(hood);
+ // Button sits beside the opening at hand height, with a glowing center.
+ const bx=horizontal?d+2.22:c+.62, bz=horizontal?c+.62:d+2.22;
+ const button=new THREE.Group();button.position.set(bx,1.22,bz);S.add(button);
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(.32,.48,.1),doorEdge);button.add(plate);
+ const pad=new THREE.Mesh(new THREE.BoxGeometry(.19,.23,.055),buttonMat);pad.position.z=.075;button.add(pad);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),buttonGlow);lamp.position.set(0,.16,.11);button.add(lamp);
+ const label=new THREE.Mesh(new THREE.BoxGeometry(.2,.045,.035),doorGlass);label.position.set(0,-.16,.08);button.add(label);
+ // Door starts raised/open; it drops down when closed.
+ const obj={g,panel,button,lamp,ax,c,d,w,h,th,lift:3.42,target:3.42,wait:0,auto:0,pressCd:0,collider:null};
+ if(horizontal){g.position.set(d,0,c);panel.position.set(0,1.59+obj.lift,0)}
+ else{g.position.set(c,0,d);panel.position.set(0,1.59+obj.lift,0)}
+ obj.collider={a:{x:0,y:-100,z:0},b:{x:0,y:-99,z:0},door:obj};
+ boxes.push(obj.collider);doors.push(obj);
+}
+
 const vis=(x,y,z,w,h,d,c)=>B(x,y,z,w,h,d,c,1),col=(x,z,w,h,d)=>B(x,0,z,w,h,d,0,2);
 for(let i=0;i<9;i++){const x=i%3*20-20,z=(i/3|0)*20-20;B(x,-1,z,20,1,20,i===5||i===0?MET:0x8d867c);B(x,4.2,z,20,2,20,0x5a544e)}
 // Continuous invisible safety collider: guarantees a walkable floor even at tile seams.
 boxes.push({a:{x:-HALF,y:-.25,z:-HALF},b:{x:HALF,y:0,z:HALF}});
 function wall(ax,c,a,b,doors){let q=a;for(const d of [...doors,b+1.75]){const e=Math.min(d-1.75,b);if(e>q){const m=(q+e)/2,l=e-q;ax?(B(c,0,m,.5,4.2,l,CO),vis(c,0,m,.6,.22,l,DK)):(B(m,0,c,l,4.2,.5,CO),vis(m,0,c,l,.22,.6,DK))}
- if(d<b){ax?B(c,3.2,d,.5,1,3.5,CO):B(d,3.2,c,3.5,1,.5,CO);for(const k of[-1.9,1.9]){ax?vis(c,0,d+k,.65,3.3,.3,DK):vis(d+k,0,c,.3,3.3,.65,DK)}}q=d+1.75}}
+ if(d<b){ax?B(c,3.2,d,.5,1,3.5,CO):B(d,3.2,c,3.5,1,.5,CO);for(const k of[-1.9,1.9]){ax?vis(c,0,d+k,.65,3.3,.3,DK):vis(d+k,0,c,.3,3.3,.65,DK)}makeDoor(ax,c,d)}q=d+1.75}}
 wall(0,-30,-30,30,[]);wall(0,30,-30,30,[]);wall(1,-30,-30,30,[]);wall(1,30,-30,30,[]);
 wall(0,-6,-30,30,[-20,0,20]);wall(1,-10,-30,30,[-18,6,24]);wall(1,10,-30,30,[-18,6,24]);wall(0,18,-30,-10,[-20]);wall(0,18,10,30,[20]);
 // lobby: observation windows + door into the central chamber
 for(const k of[-1,1]){B(k*5.9,0,18,8.2,1.1,.5,CO);B(k*5.9,2.8,18,8.2,1.4,.5,CO);for(const x of[1.9,4.6,7.3,10])vis(k*x,1.1,18,.18,1.7,.55,DK);col(k*5.9,18,8.2,2.8,.3)}
 B(0,3.2,18,3.6,1,.5,CO);
+makeDoor(0,18,0);
 function chair(x,z){vis(x,.45,z,.5,.08,.5,WD);vis(x,.5,z+.22,.5,.6,.06,WD);for(const a of[-.2,.2])for(const b of[-.2,.2])vis(x+a,0,z+b,.06,.45,.06,DK)}
 for(let i=0;i<4;i++){chair(-7,20.5+i*.9);chair(5.5+i*.8,21)}
 B(-6.5,0,28.6,3,1,.8,WD);B(8.8,0,28.5,1.2,2.4,.8,DK);
@@ -461,6 +520,39 @@ function monFx(d,dt){const v=Math.max(0,.55-d/32);
 
 function tick(dt){
  const now=performance.now(),yaw=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ').y;
+ // Security shutters: hand-touch the red wall pad to toggle each door.
+ // The creature needs five full seconds of sight while you are at a doorway
+ // before it starts lifting a closed shutter.
+ for(const d of doors){
+  const px=d.ax===0?d.d: d.c, pz=d.ax===0?d.c:d.d;
+  if(state==='play'&&mVis>0&&Math.hypot(HP.x-px,HP.z-pz)<2.55){
+   d.auto+=dt;
+   if(d.auto>=5&&d.target<3.3){d.target=3.42;d.wait=0;d.auto=0}
+  }else d.auto=Math.max(0,d.auto-dt*.8);
+  for(const h of hands){
+   if(h.w.distanceTo(d.button.position)<.34&&now>d.pressCd){
+    d.pressCd=now+650;d.target=d.target<1.7?3.42:0;d.auto=0;
+    tone(330,.12,.18);buzz(h,.45,35);d.lamp.material=buttonGlow;
+   }
+  }
+  // Smooth but weighty movement; the panel physically blocks the doorway.
+  const delta=d.target-d.lift;
+  d.lift+=Math.sign(delta)*Math.min(Math.abs(delta),dt*1.05);
+  d.panel.position.y=1.59+d.lift;
+  const half=.17;
+  if(d.lift<3.15){
+   const bottom=Math.max(0,d.lift),top=bottom+d.h;
+   if(d.ax===0){
+    d.collider.a.x=d.d-d.w/2;d.collider.b.x=d.d+d.w/2;
+    d.collider.a.z=d.c-half;d.collider.b.z=d.c+half;
+   }else{
+    d.collider.a.x=d.c-half;d.collider.b.x=d.c+half;
+    d.collider.a.z=d.d-d.w/2;d.collider.b.z=d.d+d.w/2;
+   }
+   d.collider.a.y=bottom;d.collider.b.y=top;
+  }else{d.collider.a.y=-100;d.collider.b.y=-99}
+ }
+
  if(spawnGrace>0){spawnGrace=Math.max(0,spawnGrace-dt);if(rig.position.y < -0.05 || !Number.isFinite(rig.position.y)){rig.position.set(spawnX,0,spawnZ);vel.set(0,0,0);hands.forEach(h=>{h.prev=null;h.on=false})}else if(rig.position.y<0){rig.position.y=0;vel.y=0}}
  if(cal&&cam.position.y>.5&&!--cal){const y=cam.position.y;body.position.set(-cam.position.x,EYE-y,-cam.position.z);hands.forEach(h=>h.prev=null)}
  hands.forEach((h,i)=>{v2.set(i?.2:-.2,-.3,0).applyAxisAngle(UP,yaw).add(cam.position);h.arm.position.copy(v2);
