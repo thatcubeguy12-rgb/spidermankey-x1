@@ -1,1 +1,1 @@
-https://thatcubeguy12-rgb.github.io/spidermankey-x1/  game link   update 20.0 IS OUT! (earlyacces and playtest only)
+https://thatcubeguy12-rgb.github.io/spidermankey-x1/  game link   update 21.0 IS OUT! (earlyacces and playtest only)
